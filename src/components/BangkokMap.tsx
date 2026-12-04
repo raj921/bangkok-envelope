@@ -5,6 +5,7 @@ import * as maplibregl from 'maplibre-gl'
 import type { Feature, FeatureCollection, Polygon } from 'geojson'
 import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode, ValidateNotSelfIntersecting } from 'terra-draw'
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
+import { nearestEdge } from '@/lib/edges'
 
 import 'maplibre-gl/dist/maplibre-gl.css'
 
@@ -30,19 +31,28 @@ const currentPlot = (draw: TerraDraw) =>
 export default function BangkokMap({
   envelope = EMPTY,
   design = EMPTY,
+  plot = null,
+  roadEdge = null,
+  picking = false,
   onPlotChange,
+  onRoadEdgePick,
 }: {
   envelope?: Slabs
   design?: Slabs
+  plot?: Plot | null
+  roadEdge?: number | null
+  picking?: boolean
   onPlotChange?: (plot: Plot | null) => void
+  onRoadEdgePick?: (index: number) => void
 }) {
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<maplibregl.Map>()
+  const [draw, setDraw] = useState<TerraDraw>()
 
-
-  const onPlotChangeRef = useRef(onPlotChange)
+  // Map handlers are bound once on load, so they read the latest props through this ref.
+  const latest = useRef({ picking, onPlotChange, onRoadEdgePick })
   useEffect(() => {
-    onPlotChangeRef.current = onPlotChange
+    latest.current = { picking, onPlotChange, onRoadEdgePick }
   })
 
   useEffect(() => {
@@ -62,6 +72,14 @@ export default function BangkokMap({
       // Envelope is the see-through "allowed space"; the design sits solid inside it.
       m.addLayer({ id: 'envelope', type: 'fill-extrusion', source: 'envelope', paint: slabPaint(0.35) })
       m.addLayer({ id: 'design', type: 'fill-extrusion', source: 'design', paint: slabPaint(0.95) })
+      m.addSource('road-edge', { type: 'geojson', data: { type: 'LineString', coordinates: [] } })
+      m.addLayer({
+        id: 'road-edge',
+        type: 'line',
+        source: 'road-edge',
+        layout: { 'line-cap': 'round' },
+        paint: { 'line-color': '#f97316', 'line-width': 6 },
+      })
 
       const d = new TerraDraw({
         adapter: new TerraDrawMapLibreGLAdapter({ map: m }),
@@ -89,9 +107,22 @@ export default function BangkokMap({
         d.setMode('select')
         d.selectFeature(id)
       })
-      d.on('change', () => onPlotChangeRef.current?.(currentPlot(d) ?? null))
+      d.on('change', () => latest.current.onPlotChange?.(currentPlot(d) ?? null))
+
+      // Picking works in screen pixels so "close enough" feels the same at every zoom.
+      m.on('click', (e) => {
+        const plot = currentPlot(d)
+        if (!latest.current.picking || !plot) return
+        const ring = plot.geometry.coordinates[0].map((c) => {
+          const p = m.project(c as [number, number])
+          return [p.x, p.y] as [number, number]
+        })
+        const { index, dist } = nearestEdge(ring, [e.point.x, e.point.y])
+        if (dist <= 20) latest.current.onRoadEdgePick?.(index)
+      })
 
       draw = d
+      setDraw(d)
       setMap(m)
     })
 
@@ -105,6 +136,19 @@ export default function BangkokMap({
     map?.getSource<maplibregl.GeoJSONSource>('envelope')?.setData(envelope)
     map?.getSource<maplibregl.GeoJSONSource>('design')?.setData(design)
   }, [map, envelope, design])
+
+  // Freeze the plot while picking, otherwise the click would also drag or add a corner.
+  useEffect(() => {
+    if (!draw || !map) return
+    draw.setMode(picking ? 'static' : currentPlot(draw) ? 'select' : 'polygon')
+    map.getCanvas().style.cursor = picking ? 'crosshair' : ''
+  }, [draw, map, picking])
+
+  useEffect(() => {
+    const ring = plot?.geometry.coordinates[0]
+    const coordinates = ring && roadEdge !== null ? ring.slice(roadEdge, roadEdge + 2) : []
+    map?.getSource<maplibregl.GeoJSONSource>('road-edge')?.setData({ type: 'LineString', coordinates })
+  }, [map, plot, roadEdge])
 
   return <div ref={container} className="h-full w-full" />
 }

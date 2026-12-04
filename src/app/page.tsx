@@ -22,7 +22,16 @@ const Page = () => {
 
   return (
     <main className="relative h-dvh">
-      <BangkokMap onPlotChange={handlePlotChange} />
+      <BangkokMap
+        plot={plot}
+        roadEdge={roadEdge}
+        picking={picking}
+        onPlotChange={handlePlotChange}
+        onRoadEdgePick={(i) => {
+          setRoadEdge(i)
+          setPicking(false)
+        }}
+      />
       <InputsPanel
         zone={zone}
         onZone={setZone}
@@ -31,6 +40,7 @@ const Page = () => {
         roadWidth={roadWidth}
         onRoadWidth={setRoadWidth}
         roadEdge={roadEdge}
+        hasPlot={plot !== null}
         picking={picking}
         onPick={() => setPicking((p) => !p)}
         onNewPlot={() => {

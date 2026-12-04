@@ -16,6 +16,7 @@ export default function InputsPanel(props: {
   roadWidth: number
   onRoadWidth: (metres: number) => void
   roadEdge: number | null
+  hasPlot: boolean
   picking: boolean
   onPick: () => void
   onNewPlot: () => void
@@ -70,8 +71,8 @@ export default function InputsPanel(props: {
       </div>
 
       <div className="grid gap-2">
-        <Button variant={props.picking ? 'default' : 'outline'} onClick={props.onPick}>
-          {props.picking ? 'Click the road side…' : props.roadEdge === null ? 'Pick road edge' : `Road edge: ${props.roadEdge + 1}`}
+        <Button variant={props.picking ? 'default' : 'outline'} disabled={!props.hasPlot} onClick={props.onPick}>
+          {!props.hasPlot ? 'Draw a plot first' : props.picking ? 'Click the road side…' : props.roadEdge === null ? 'Pick road edge' : `Road edge: ${props.roadEdge + 1}`}
         </Button>
         <Button variant="ghost" onClick={props.onNewPlot}>
           New plot
