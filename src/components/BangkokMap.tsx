@@ -8,7 +8,7 @@ import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 
 import 'maplibre-gl/dist/maplibre-gl.css'
 
-// Each feature is one slab: properties.color, properties.base_height and properties.height (metres).
+
 type Slabs = FeatureCollection<Polygon>
 export type Plot = Feature<Polygon>
 
@@ -21,7 +21,7 @@ const slabPaint = (opacity: number): maplibregl.FillExtrusionLayerSpecification[
   'fill-extrusion-opacity': opacity,
 })
 
-// The finished plot polygon, ignoring the half-drawn one and the select-mode handles.
+
 const currentPlot = (draw: TerraDraw) =>
   draw.getSnapshot().find((f) => f.properties.mode === 'polygon' && !f.properties.currentlyDrawing) as
     | Plot
@@ -39,7 +39,7 @@ export default function BangkokMap({
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<maplibregl.Map>()
 
-  // Kept in a ref so the map effect doesn't re-run when the parent passes a new callback.
+
   const onPlotChangeRef = useRef(onPlotChange)
   useEffect(() => {
     onPlotChangeRef.current = onPlotChange
