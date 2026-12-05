@@ -6,7 +6,8 @@ import {
 const PRECISION = 3 // millimetres, coordinates are local metres
 const FAR = 1e5 // half-plane extent in metres, far beyond any plot
 
-export const areaOf = (paths: PathsD) => paths.reduce((s, p) => s + Math.abs(areaD(p)), 0)
+// Clipper returns outer rings and holes with opposite winding, so signed areas net holes out.
+export const areaOf = (paths: PathsD) => Math.abs(paths.reduce((s, p) => s + areaD(p), 0))
 
 // Plot minus each edge buffered as an open path; round ends keep the distance at reflex corners.
 export function insetByEdges(plot: PathD, dist: number[]): PathsD {
