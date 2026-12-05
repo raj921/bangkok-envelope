@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## This repo
+
+- `src/lib/`: pure rules and geometry (no React, map or three.js imports; lint enforces it). Every rule number cites its clause.
+- `src/components/`: UI and map. Files stay under 150 lines (lint enforces it); split, don't grow.
+- `npm run check` (types, lint, tests) must pass before a commit.
+- Rule sources and interpretation calls: `../reports/Bangkok condo zoning rules fact check.md`.
