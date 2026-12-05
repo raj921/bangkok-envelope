@@ -5,8 +5,9 @@ import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 
 export type Plot = Feature<Polygon>
 
-export const currentPlot = (draw: TerraDraw) =>
-  draw.getSnapshot().find((f) => f.properties.mode === 'polygon' && !f.properties.currentlyDrawing) as
+// Polygon mode also stores its corner/closing markers as Point features with mode 'polygon'; only a finished Polygon is the plot.
+export const currentPlot = (draw: Pick<TerraDraw, 'getSnapshot'>) =>
+  draw.getSnapshot().find((f) => f.properties.mode === 'polygon' && f.geometry.type === 'Polygon' && !f.properties.currentlyDrawing) as
     | Plot
     | undefined
 
@@ -34,7 +35,7 @@ export function createDraw(map: MapLibreMap, onFinish: (plot: Plot) => void) {
   // A newly finished polygon replaces the old one, then becomes editable.
   d.on('finish', (id, { mode }) => {
     if (mode !== 'polygon') return // select-mode edits also fire finish; only a new plot moves the camera
-    const old = d.getSnapshot().filter((f) => f.properties.mode === 'polygon' && f.id !== id)
+    const old = d.getSnapshot().filter((f) => f.properties.mode === 'polygon' && f.geometry.type === 'Polygon' && f.id !== id)
     d.removeFeatures(old.map((f) => f.id!))
     d.setMode('select')
     d.selectFeature(id)
