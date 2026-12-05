@@ -52,6 +52,8 @@ test('80 × 80 m on a 30 m road: the FAR-sized tower fits the envelope', () => {
   expect(a.floors.every((f) => f.inside)).toBe(true)
   expect(check(a, 'envelope').pass).toBe(true)
   expect(a.gfaM2).toBeGreaterThan(0.95 * 7 * 6400)
+  // The podium leaves the required open space (BMA56 cl.15–17), so every check passes.
+  expect(a.checks.filter((c) => !c.pass).map((c) => c.id)).toEqual([])
 })
 
 test('15 m deep plot: A is infeasible as too narrow for a tower, B still fits', () => {
