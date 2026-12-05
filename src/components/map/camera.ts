@@ -62,8 +62,8 @@ export function flyToPlot(
   map.easeTo({
     ...cam,
     // cameraForBounds ignores perspective, so the near side of a pitched plot spills out; back off by the tilt.
-    // Cap at z17.3 so a 100 m+ tower on a small plot still fits in view.
-    zoom: Math.min(cam.zoom - Math.log2(1 / Math.cos((pitch * Math.PI) / 180)), 17.3),
+    // Then back off one more step so the envelope's height (often 2-4x the plot width) fits above the plot.
+    zoom: cam.zoom - Math.log2(1 / Math.cos((pitch * Math.PI) / 180)) - 1,
     pitch,
     duration: 900,
     essential: false, // skipped under prefers-reduced-motion

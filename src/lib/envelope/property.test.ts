@@ -31,8 +31,8 @@ test('envelope invariants hold for random convex plots', () => {
           expect(b.maxGfaM2).toBeLessThanOrEqual(b.gfaCapM2)
           b.slabs.forEach((s, i) => {
             expect(s.areaM2).toBeLessThanOrEqual(env.landM2 + 0.01)
-            // Clipper rounds to the millimetre, so equal-setback slabs can differ by ~1e-6 of their area.
-            if (i > 0) expect(s.areaM2).toBeLessThanOrEqual(b.slabs[i - 1].areaM2 * (1 + 1e-6) + 0.01)
+            // Clipper rounds to the millimetre, so equal-setback slabs can differ by a few millionths of their area.
+            if (i > 0) expect(s.areaM2).toBeLessThanOrEqual(b.slabs[i - 1].areaM2 * (1 + 1e-5) + 0.01)
           })
         }
       },

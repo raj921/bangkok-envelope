@@ -28,6 +28,7 @@ export default function InputsPanel(props: {
   roadWidth: number
   onRoadWidth: (metres: number) => void
   roadEdge: number | null
+  roadName: string | null
   hasPlot: boolean
   picking: boolean
   onPick: () => void
@@ -59,7 +60,7 @@ export default function InputsPanel(props: {
         />
       </Field>
 
-      <Field label={t.roadWidth} htmlFor="road-width" note={t.roadWidthNote}>
+      <Field label={t.roadWidth} htmlFor="road-width" note={props.roadName !== null ? t.widthGuessed : t.roadWidthNote}>
         {/* Uncontrolled so the field can be cleared while typing; only valid widths reach state. */}
         <Input
           id="road-width"
@@ -81,7 +82,7 @@ export default function InputsPanel(props: {
           className={props.picking ? 'dark:border-marigold' : 'bg-panel dark:bg-panel'}
         >
           <Route {...icon} />
-          {!props.hasPlot ? t.drawFirst : props.picking ? t.clickRoadSide : props.roadEdge === null ? t.pickRoadEdge : t.roadEdgeN(props.roadEdge + 1)}
+          {!props.hasPlot ? t.drawFirst : props.picking ? t.clickRoadSide : props.roadEdge === null ? t.pickRoadEdge : props.roadName !== null ? t.roadFound(props.roadName) : t.roadEdgeN(props.roadEdge + 1)}
         </Button>
         <Button size="lg" variant="ghost" onClick={props.onNewPlot}>
           {t.newPlot}

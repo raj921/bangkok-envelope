@@ -19,6 +19,7 @@ const Page = () => {
   const [plot, setPlot] = useState<Plot | null>(null)
   const [roadEdge, setRoadEdge] = useState<number | null>(null)
   const [roadWidth, setRoadWidth] = useState(12)
+  const [roadName, setRoadName] = useState<string | null>(null) // set only when the road was auto-detected
   const [zone, setZone] = useState<Zone>("ย.9")
   const [buildingType, setBuildingType] = useState<BuildingType>("condo")
   const [picking, setPicking] = useState(false)
@@ -31,7 +32,10 @@ const Page = () => {
   const env = a.env
 
   const handlePlotChange = (next: Plot | null) => {
-    if (corners(next) !== corners(plot)) setRoadEdge(null)
+    if (corners(next) !== corners(plot)) {
+      setRoadEdge(null)
+      setRoadName(null)
+    }
     setPlot(next)
   }
 
@@ -48,12 +52,14 @@ const Page = () => {
           roadWidth={roadWidth}
           onRoadWidth={setRoadWidth}
           roadEdge={roadEdge}
+          roadName={roadName}
           hasPlot={plot !== null}
           picking={picking}
           onPick={() => setPicking((p) => !p)}
           onNewPlot={() => {
             setPlot(null)
             setRoadEdge(null)
+            setRoadName(null)
             setPicking(false)
           }}
         />
@@ -75,9 +81,22 @@ const Page = () => {
             onPlotChange={handlePlotChange}
             onRoadEdgePick={(i) => {
               setRoadEdge(i)
+              setRoadName(null)
               setPicking(false)
             }}
+            onAutoRoad={(road) => {
+              if (!road) return
+              setRoadEdge(road.edge)
+              setRoadWidth(road.width)
+              setRoadName(road.name ?? '') // '' = found but unnamed; null = picked by hand
+              setSamples((n) => n + 1)
+            }}
           />
+          {!coach && !plot && (
+            <p className="pointer-events-none absolute inset-x-0 top-4 mx-auto w-fit rounded-md border border-line bg-panel px-3 py-1.5 text-body-sm shadow-sm">
+              {t.drawHint}
+            </p>
+          )}
           {coach && !plot && (
             <CoachCard
               onSample={() => {
@@ -86,6 +105,7 @@ const Page = () => {
                 mapRef.current?.loadPlot(SAMPLE_PLOT.plot)
                 setRoadWidth(SAMPLE_PLOT.roadWidth)
                 setRoadEdge(SAMPLE_PLOT.roadEdge)
+                setRoadName(null)
               }}
             />
           )}

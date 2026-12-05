@@ -6,9 +6,11 @@ import type { FeatureCollection, Polygon } from 'geojson'
 import type { TerraDraw } from 'terra-draw'
 import { CAMERA_LIMITS, PANEL_PADDING, flyToPlot, type CameraPreset } from './map/camera'
 import { createDraw, currentPlot, type Plot } from './map/draw'
-import { EdgesLayer } from './map/edges-layer'
+import type { EdgesLayer } from './map/edges-layer'
+import { addOverlays } from './map/layers'
 import { onEdgeClick } from './map/pick'
 import { clearSite, prepareClearing } from './map/clearSite'
+import { detectRoad, type AutoRoad } from './map/autoRoad'
 import { PALETTE, applyBasemapTheme, type MapTheme } from './map/theme'
 
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -17,7 +19,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs')
 
 type Slabs = FeatureCollection<Polygon>
-export type { Plot, CameraPreset, MapTheme }
+export type { Plot, CameraPreset, MapTheme, AutoRoad }
 export type MapHandle = { preset: (name: CameraPreset) => void; loadPlot: (plot: Plot) => void }
 
 const EMPTY: Slabs = { type: 'FeatureCollection', features: [] }
@@ -33,6 +35,7 @@ export default function BangkokMap({
   padding = PANEL_PADDING,
   onPlotChange,
   onRoadEdgePick,
+  onAutoRoad,
   ref,
 }: {
   envelope?: Slabs
@@ -48,6 +51,8 @@ export default function BangkokMap({
   padding?: maplibregl.PaddingOptions
   onPlotChange?: (plot: Plot | null) => void
   onRoadEdgePick?: (index: number) => void
+  /** Called after a plot is drawn with the guessed frontage road, or null if none is near. */
+  onAutoRoad?: (road: AutoRoad | null) => void
   ref?: Ref<MapHandle>
 }) {
   const container = useRef<HTMLDivElement>(null)
@@ -56,9 +61,9 @@ export default function BangkokMap({
   const [edges, setEdges] = useState<EdgesLayer>()
 
   // Map handlers are bound once on load, so they read the latest props through this ref.
-  const latest = useRef({ picking, theme, padding, roadEdge, plot, onPlotChange, onRoadEdgePick })
+  const latest = useRef({ picking, theme, padding, roadEdge, plot, onPlotChange, onRoadEdgePick, onAutoRoad })
   useEffect(() => {
-    latest.current = { picking, theme, padding, roadEdge, plot, onPlotChange, onRoadEdgePick }
+    latest.current = { picking, theme, padding, roadEdge, plot, onPlotChange, onRoadEdgePick, onAutoRoad }
   })
 
   useEffect(() => {
@@ -72,36 +77,17 @@ export default function BangkokMap({
     let draw: TerraDraw | undefined
 
     m.on('load', () => {
-      m.addSource('envelope', { type: 'geojson', data: EMPTY })
-      m.addSource('design', { type: 'geojson', data: EMPTY })
-      // Envelope is see-through "allowed space" (colour and opacity come from the theme); the design sits solid inside.
-      m.addLayer({ id: 'design', type: 'fill-extrusion', source: 'design', paint: {
-        'fill-extrusion-color': ['get', 'color'],
-        'fill-extrusion-base': ['get', 'base_height'],
-        'fill-extrusion-height': ['get', 'height'],
-        'fill-extrusion-opacity': 1,
-      } })
-      // Solid massing first; the see-through envelope then composites over it with depth.
-      m.addLayer({ id: 'envelope', type: 'fill-extrusion', source: 'envelope', paint: {
-        'fill-extrusion-base': ['get', 'base_height'],
-        'fill-extrusion-height': ['get', 'height'],
-        'fill-extrusion-vertical-gradient': false,
-      } })
-      const e = new EdgesLayer()
-      m.addLayer(e)
-      m.addSource('road-edge', { type: 'geojson', data: { type: 'LineString', coordinates: [] } })
-      m.addLayer({
-        id: 'road-edge',
-        type: 'line',
-        source: 'road-edge',
-        layout: { 'line-cap': 'round' },
-        paint: { 'line-color': '#f97316', 'line-width': 6 },
-      })
+      const e = addOverlays(m)
       applyBasemapTheme(m, latest.current.theme)
       prepareClearing(m)
       m.on('idle', () => clearSite(m, latest.current.plot))
 
-      const d = createDraw(m, (p) => flyToPlot(m, p, null, 'overview', latest.current.padding))
+      // Guess the road before the camera moves (it reads what is on screen); the road-edge effect then frames from the road.
+      const d = createDraw(m, (p) => {
+        const road = detectRoad(m, p)
+        latest.current.onAutoRoad?.(road)
+        if (!road) flyToPlot(m, p, null, 'overview', latest.current.padding)
+      })
       d.on('change', () => latest.current.onPlotChange?.(currentPlot(d) ?? null))
 
       onEdgeClick(m, d, () => latest.current.picking, (i) => latest.current.onRoadEdgePick?.(i))
