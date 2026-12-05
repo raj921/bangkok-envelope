@@ -1,7 +1,7 @@
 'use client'
 
-import { useMemo, useState } from "react"
-import BangkokMap, { type Plot } from "@/components/BangkokMap"
+import { useRef, useState } from "react"
+import BangkokMap, { type MapHandle, type Plot } from "@/components/BangkokMap"
 import InputsPanel from "@/components/InputsPanel"
 import CoachCard from "@/components/shell/CoachCard"
 import Navbar from "@/components/shell/Navbar"
@@ -9,7 +9,9 @@ import ResultPanel from "@/components/shell/ResultPanel"
 import { useTheme } from "@/components/shell/prefs"
 import { useT } from "@/i18n"
 import type { BuildingType, Zone } from "@/lib/rules"
-import { computeEnvelope, toGeoJSON } from "@/lib/envelope"
+import Checklist from "@/components/results/Checklist"
+import { useAnalysis } from "@/components/results/useAnalysis"
+import { SAMPLE_PLOT } from "@/components/results/sample"
 
 const corners = (plot: Plot | null) => plot?.geometry.coordinates[0].length ?? 0
 
@@ -21,16 +23,12 @@ const Page = () => {
   const [buildingType, setBuildingType] = useState<BuildingType>("condo")
   const [picking, setPicking] = useState(false)
   const [coach, setCoach] = useState(true)
+  const [samples, setSamples] = useState(0) // remounts the inputs so the sample road width shows
   const { t, num } = useT()
-  // INTEGRATOR: pass to the map as <BangkokMap theme={theme} /> once it accepts `theme: 'light' | 'dark'`, then drop this disable.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const theme = useTheme()
-
-  const env = useMemo(
-    () => (plot && roadEdge !== null ? computeEnvelope({ plot: plot.geometry, roadEdge, roadWidth, zone, buildingType }) : null),
-    [plot, roadEdge, roadWidth, zone, buildingType],
-  )
-  const shown = env?.ok ? env[env.best ?? "low"] : null
+  const mapRef = useRef<MapHandle>(null)
+  const a = useAnalysis({ plot: plot?.geometry ?? null, roadEdge, roadWidth, zone, buildingType }, theme)
+  const env = a.env
 
   const handlePlotChange = (next: Plot | null) => {
     if (corners(next) !== corners(plot)) setRoadEdge(null)
@@ -42,6 +40,7 @@ const Page = () => {
       <Navbar summary={env?.ok ? `${t.plot} ${num(env.landM2)} m² · ${zone} · ${t.types[buildingType]}` : undefined} />
       <main className="grid min-h-0 grid-cols-[320px_1fr_380px]">
         <InputsPanel
+          key={samples}
           zone={zone}
           onZone={setZone}
           buildingType={buildingType}
@@ -65,8 +64,12 @@ const Page = () => {
           onPointerDown={(e) => (e.target as Element).closest("[data-coach]") || setCoach(false)}
         >
           <BangkokMap
+            ref={mapRef}
+            theme={theme}
+            padding={{ top: 32, left: 32, right: 32, bottom: 32 }}
             plot={plot}
-            envelope={shown ? toGeoJSON(shown) : undefined}
+            envelope={a.envelopeFC}
+            designs={a.designFC}
             roadEdge={roadEdge}
             picking={picking}
             onPlotChange={handlePlotChange}
@@ -75,9 +78,21 @@ const Page = () => {
               setPicking(false)
             }}
           />
-          {coach && !plot && <CoachCard />}
+          {coach && !plot && (
+            <CoachCard
+              onSample={() => {
+                setCoach(false)
+                setSamples((n) => n + 1)
+                mapRef.current?.loadPlot(SAMPLE_PLOT.plot)
+                setRoadWidth(SAMPLE_PLOT.roadWidth)
+                setRoadEdge(SAMPLE_PLOT.roadEdge)
+              }}
+            />
+          )}
         </section>
-        <ResultPanel env={env} />
+        <ResultPanel env={env} design={a.view} onDesign={a.setView}>
+          {a.design && <Checklist checks={a.design.checks} />}
+        </ResultPanel>
       </main>
     </div>
   )

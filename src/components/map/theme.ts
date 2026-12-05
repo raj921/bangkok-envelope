@@ -47,7 +47,7 @@ export function applyBasemapTheme(map: MapLibreMap, theme: MapTheme) {
       paint('fill-outline-color', p.casing)
     } else if (sourceLayer === 'building' && type === 'fill-extrusion') {
       paint('fill-extrusion-color', p.building)
-      paint('fill-extrusion-opacity', 0.9)
+      paint('fill-extrusion-opacity', 1) // below 1 MapLibre composites the layer over our massing instead of depth-testing it
     }
   }
   map.setPaintProperty('envelope', 'fill-extrusion-color', p.env)

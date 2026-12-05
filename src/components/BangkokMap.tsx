@@ -4,10 +4,11 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'reac
 import * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection, Polygon } from 'geojson'
 import type { TerraDraw } from 'terra-draw'
-import { nearestEdge } from '@/lib/edges'
 import { CAMERA_LIMITS, PANEL_PADDING, flyToPlot, type CameraPreset } from './map/camera'
 import { createDraw, currentPlot, type Plot } from './map/draw'
 import { EdgesLayer } from './map/edges-layer'
+import { onEdgeClick } from './map/pick'
+import { clearSite, prepareClearing } from './map/clearSite'
 import { PALETTE, applyBasemapTheme, type MapTheme } from './map/theme'
 
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -17,7 +18,7 @@ maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs')
 
 type Slabs = FeatureCollection<Polygon>
 export type { Plot, CameraPreset, MapTheme }
-export type MapHandle = { preset: (name: CameraPreset) => void }
+export type MapHandle = { preset: (name: CameraPreset) => void; loadPlot: (plot: Plot) => void }
 
 const EMPTY: Slabs = { type: 'FeatureCollection', features: [] }
 
@@ -55,9 +56,9 @@ export default function BangkokMap({
   const [edges, setEdges] = useState<EdgesLayer>()
 
   // Map handlers are bound once on load, so they read the latest props through this ref.
-  const latest = useRef({ picking, theme, padding, roadEdge, onPlotChange, onRoadEdgePick })
+  const latest = useRef({ picking, theme, padding, roadEdge, plot, onPlotChange, onRoadEdgePick })
   useEffect(() => {
-    latest.current = { picking, theme, padding, roadEdge, onPlotChange, onRoadEdgePick }
+    latest.current = { picking, theme, padding, roadEdge, plot, onPlotChange, onRoadEdgePick }
   })
 
   useEffect(() => {
@@ -74,16 +75,17 @@ export default function BangkokMap({
       m.addSource('envelope', { type: 'geojson', data: EMPTY })
       m.addSource('design', { type: 'geojson', data: EMPTY })
       // Envelope is see-through "allowed space" (colour and opacity come from the theme); the design sits solid inside.
-      m.addLayer({ id: 'envelope', type: 'fill-extrusion', source: 'envelope', paint: {
-        'fill-extrusion-base': ['get', 'base_height'],
-        'fill-extrusion-height': ['get', 'height'],
-        'fill-extrusion-vertical-gradient': false,
-      } })
       m.addLayer({ id: 'design', type: 'fill-extrusion', source: 'design', paint: {
         'fill-extrusion-color': ['get', 'color'],
         'fill-extrusion-base': ['get', 'base_height'],
         'fill-extrusion-height': ['get', 'height'],
         'fill-extrusion-opacity': 1,
+      } })
+      // Solid massing first; the see-through envelope then composites over it with depth.
+      m.addLayer({ id: 'envelope', type: 'fill-extrusion', source: 'envelope', paint: {
+        'fill-extrusion-base': ['get', 'base_height'],
+        'fill-extrusion-height': ['get', 'height'],
+        'fill-extrusion-vertical-gradient': false,
       } })
       const e = new EdgesLayer()
       m.addLayer(e)
@@ -96,21 +98,13 @@ export default function BangkokMap({
         paint: { 'line-color': '#f97316', 'line-width': 6 },
       })
       applyBasemapTheme(m, latest.current.theme)
+      prepareClearing(m)
+      m.on('idle', () => clearSite(m, latest.current.plot))
 
       const d = createDraw(m, (p) => flyToPlot(m, p, null, 'overview', latest.current.padding))
       d.on('change', () => latest.current.onPlotChange?.(currentPlot(d) ?? null))
 
-      // Picking works in screen pixels so "close enough" feels the same at every zoom.
-      m.on('click', (ev) => {
-        const plot = currentPlot(d)
-        if (!latest.current.picking || !plot) return
-        const ring = plot.geometry.coordinates[0].map((c) => {
-          const p = m.project(c as [number, number])
-          return [p.x, p.y] as [number, number]
-        })
-        const { index, dist } = nearestEdge(ring, [ev.point.x, ev.point.y])
-        if (dist <= 20) latest.current.onRoadEdgePick?.(index)
-      })
+      onEdgeClick(m, d, () => latest.current.picking, (i) => latest.current.onRoadEdgePick?.(i))
 
       draw = d
       setDraw(d)
@@ -128,6 +122,16 @@ export default function BangkokMap({
     preset: (name) => {
       const p = draw && currentPlot(draw)
       if (map && p) flyToPlot(map, p, latest.current.roadEdge, name, latest.current.padding)
+    },
+    // Put a ready-made plot (sample or pasted) into Terra Draw as if the user had drawn it.
+    loadPlot: (p) => {
+      if (!map || !draw) return
+      draw.clear()
+      const [id] = draw.addFeatures([{ ...p, properties: { mode: 'polygon' } }]).map((r) => r.id)
+      draw.setMode('select')
+      if (id !== undefined) draw.selectFeature(id)
+      latest.current.onPlotChange?.(currentPlot(draw) ?? null)
+      flyToPlot(map, p, null, 'overview', latest.current.padding)
     },
   }), [map, draw])
 
@@ -162,6 +166,12 @@ export default function BangkokMap({
       draw.setMode('polygon')
     }
   }, [draw, plot])
+
+  // Once the road side is known, look in from the road: it is the one side with no buildings in the way.
+  useEffect(() => {
+    const p = draw && currentPlot(draw)
+    if (map && p && roadEdge !== null) flyToPlot(map, p, roadEdge, 'overview', latest.current.padding)
+  }, [map, draw, roadEdge])
 
   useEffect(() => {
     const ring = plot?.geometry.coordinates[0]
