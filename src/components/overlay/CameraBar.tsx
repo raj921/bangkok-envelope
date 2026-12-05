@@ -19,7 +19,7 @@ export default function CameraBar({ onPreset }: { onPreset: (p: CameraPreset) =>
         setView(v)
         onPreset(v)
       }}
-      className="w-auto border border-line bg-panel"
+      className="w-auto border border-line bg-panel *:flex-auto" // size each view to its label; equal shares clip "Overview"
       items={PRESETS.map((p) => ({ value: p, label: t.views[p] }))}
     />
   )

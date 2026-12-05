@@ -58,11 +58,12 @@ Below 1024 px the map stage comes first and the two panels stack under it.
 
 | What | Where | Fails when |
 |---|---|---|
-| Type scale, 8 px grid, one accent | `eslint/design-scale.mjs` | a class uses another text size, an off-grid spacing step, or marigold on a non-action |
+| Type scale, 8 px grid, one accent, motion | `eslint/design-scale.mjs` | a class uses another text size, an off-grid spacing step, marigold on a non-action, `transition-all` or a spinner |
 | Contrast and colour twins | `src/app/tokens.test.ts` | a text token drops under 4.5:1, a mark under 3:1, or a map colour drifts from its CSS token |
 | Design invariants | `lib/designs/property.test.ts` | any random plot gets a design over its cap, outside the envelope, or with NaN |
 | Golden numbers | `lib/golden.test.ts` | the result for one of four reference plots changes |
 | Guard clauses | eslint `max-depth` 3 | code nests deeper than three blocks |
+| One primary, no clipped labels | `e2e/smoke.e2e.ts` | more than one filled button shows, or a button label is wider than its button |
 
 ## Dev hooks
 

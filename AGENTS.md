@@ -35,7 +35,7 @@ Lint `house/design-scale` (`eslint/design-scale.mjs`) and `src/app/tokens.test.t
 - **Whitespace**: space between sections is twice the space inside them (`p-4` sections, `gap-2` inside).
 - **Empty state**: say what goes here and give one action, for example the Result panel's "Try a sample plot".
 - **Skeleton, not spinner**: while something loads, show grey shapes of the real content (`map/MapSkeleton.tsx`).
-- **Micro-interaction**: motion is limited to the button press and the checklist chevron, at 150 ms ease-out. Nothing else animates.
+- **Micro-interaction**: motion is limited to the button press and the checklist chevron, at 150 ms ease-out. Nothing else animates; `house/design-scale` rejects `transition`, `transition-all` and spinner animations.
 - **Affordance**: anything clickable has a border or fill, and a hover or pressed state. Rows that open have a chevron.
 - **Restraint**: no shadows (the tokens are zeroed), gradients, glows or decorative badges.
 - **Optical alignment**: align icons and text by eye, not by their boxes.

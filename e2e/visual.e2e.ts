@@ -165,7 +165,7 @@ for (const viewport of VIEWPORTS) {
       await page.getByRole('button', { name: 'TH', exact: true }).click()
       await expect(page.locator('html')).toHaveAttribute('lang', 'th')
       await shot(page, 'thai-coach')
-      await page.getByRole('button', { name: 'ลองใช้ที่ดินตัวอย่าง' }).click()
+      await page.getByRole('button', { name: 'ลองใช้ที่ดินตัวอย่าง' }).first().click()
       await shot(page, 'thai')
       await page.getByRole('banner').getByRole('button', { name: 'วิธีใช้' }).click()
       await shot(page, 'thai-help')
@@ -199,7 +199,7 @@ test('keyboard only: sample plot, design tabs, help dialog', async ({ page }) =>
   }
   // The focused control must paint an outline or a box-shadow ring; a crop of it goes to the shots folder.
   const ring = async (name: string) => {
-    await page.waitForTimeout(400) // the ring is a box-shadow behind transition-all
+    await page.waitForTimeout(400) // let the focus styles paint
     const s = await page.evaluate(() => {
       const st = getComputedStyle(document.activeElement!)
       const r = document.activeElement!.getBoundingClientRect()
