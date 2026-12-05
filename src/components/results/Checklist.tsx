@@ -13,17 +13,22 @@ export default function Checklist({ checks }: { checks: Check[] }) {
       {rows.map((c) => (
         <li key={c.id} className="border-b border-line">
           <details className="group">
-            <summary className="grid cursor-pointer list-none grid-cols-[auto_1fr_auto] items-start gap-3 py-3">
-              <Status ok={c.pass}>{c.pass ? t.pass : t.fail}</Status>
-              <span className="grid gap-0.5">
+            <summary className="grid cursor-pointer list-none gap-1.5 py-3">
+              <span className="flex items-center gap-3">
+                <Status ok={c.pass}>{c.pass ? t.pass : t.fail}</Status>
                 <span className="text-body-sm font-medium text-fg-1">{c.label[lang]}</span>
-                <span className="font-mono text-caption text-fg-3">
-                  {c.actual} <span aria-hidden>/</span> {t.required} {c.required}
+              </span>
+              <span className="grid gap-0.5 pl-1 text-caption text-fg-2">
+                <span>{c.actual}</span>
+                <span className="text-fg-3">
+                  {t.required} {c.required}
                 </span>
               </span>
-              <span className="border border-line px-1.5 font-mono text-clause text-fg-2 group-open:border-line-strong">{c.clause}</span>
             </summary>
-            <p className="pb-3 text-body-sm text-fg-2">{c.why[lang]}</p>
+            <div className="grid gap-2 pb-3 pl-1">
+              <p className="text-body-sm text-fg-2">{c.why[lang]}</p>
+              <span className="justify-self-start border border-line px-1.5 font-mono text-clause text-fg-2">{c.clause}</span>
+            </div>
           </details>
         </li>
       ))}

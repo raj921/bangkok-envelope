@@ -36,6 +36,8 @@ const en = {
   coachLine: 'Click each corner. Click the first point or press Enter to finish.',
   trySample: 'Try a sample plot',
   pass: 'Pass',
+  designGfa: 'This design, floor area',
+  floorsHeight: 'Floors · height',
   fail: 'Fail',
   required: 'needs',
 }
@@ -78,6 +80,8 @@ const th: Dict = {
   coachLine: 'คลิกที่มุมแต่ละมุม แล้วคลิกจุดแรกหรือกด Enter เพื่อจบ',
   trySample: 'ลองใช้ที่ดินตัวอย่าง',
   pass: 'ผ่าน',
+  designGfa: 'พื้นที่อาคารของแบบนี้',
+  floorsHeight: 'จำนวนชั้น · ความสูง',
   fail: 'ไม่ผ่าน',
   required: 'ต้องการ',
 }

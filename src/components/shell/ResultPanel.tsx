@@ -20,6 +20,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
  */
 export default function ResultPanel(props: {
   env: Parameters<typeof StatusStrip>[0]['env']
+  shownDesign?: Parameters<typeof StatusStrip>[0]['design']
   design?: Design
   onDesign?: (design: Design) => void
   children?: ReactNode
@@ -40,7 +41,7 @@ export default function ResultPanel(props: {
         />
       </div>
       <Section title={t.result}>
-        <StatusStrip env={props.env} />
+        <StatusStrip env={props.env} design={props.shownDesign} />
       </Section>
       <Section title={t.checks}>{props.children ?? <p className="text-body-sm text-fg-3">{t.checksEmpty}</p>}</Section>
     </aside>

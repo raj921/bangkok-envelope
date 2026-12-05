@@ -90,7 +90,7 @@ const Page = () => {
             />
           )}
         </section>
-        <ResultPanel env={env} design={a.view} onDesign={a.setView}>
+        <ResultPanel env={env} shownDesign={a.design} design={a.view} onDesign={a.setView}>
           {a.design && <Checklist checks={a.design.checks} />}
         </ResultPanel>
       </main>
