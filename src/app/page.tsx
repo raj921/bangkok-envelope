@@ -3,6 +3,11 @@
 import { useMemo, useState } from "react"
 import BangkokMap, { type Plot } from "@/components/BangkokMap"
 import InputsPanel from "@/components/InputsPanel"
+import CoachCard from "@/components/shell/CoachCard"
+import Navbar from "@/components/shell/Navbar"
+import ResultPanel from "@/components/shell/ResultPanel"
+import { useTheme } from "@/components/shell/prefs"
+import { useT } from "@/i18n"
 import type { BuildingType, Zone } from "@/lib/rules"
 import { computeEnvelope, toGeoJSON } from "@/lib/envelope"
 
@@ -15,6 +20,11 @@ const Page = () => {
   const [zone, setZone] = useState<Zone>("ย.9")
   const [buildingType, setBuildingType] = useState<BuildingType>("condo")
   const [picking, setPicking] = useState(false)
+  const [coach, setCoach] = useState(true)
+  const { t, num } = useT()
+  // INTEGRATOR: pass to the map as <BangkokMap theme={theme} /> once it accepts `theme: 'light' | 'dark'`, then drop this disable.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const theme = useTheme()
 
   const env = useMemo(
     () => (plot && roadEdge !== null ? computeEnvelope({ plot: plot.geometry, roadEdge, roadWidth, zone, buildingType }) : null),
@@ -28,45 +38,48 @@ const Page = () => {
   }
 
   return (
-    <main className="relative h-dvh">
-      <BangkokMap
-        plot={plot}
-        envelope={shown ? toGeoJSON(shown) : undefined}
-        roadEdge={roadEdge}
-        picking={picking}
-        onPlotChange={handlePlotChange}
-        onRoadEdgePick={(i) => {
-          setRoadEdge(i)
-          setPicking(false)
-        }}
-      />
-      <InputsPanel
-        zone={zone}
-        onZone={setZone}
-        buildingType={buildingType}
-        onBuildingType={setBuildingType}
-        roadWidth={roadWidth}
-        onRoadWidth={setRoadWidth}
-        roadEdge={roadEdge}
-        hasPlot={plot !== null}
-        picking={picking}
-        onPick={() => setPicking((p) => !p)}
-        onNewPlot={() => {
-          setPlot(null)
-          setRoadEdge(null)
-          setPicking(false)
-        }}
-      />
-      <pre className="absolute bottom-2 left-2 rounded bg-background/90 p-2 text-xs">
-        {JSON.stringify(
-          env?.ok
-            ? { best: env.best, land: Math.round(env.landM2), maxGfa: Math.round(shown?.maxGfaM2 ?? 0), floors: shown?.slabs.length, reasons: shown?.reasons }
-            : env ?? { zone, buildingType, roadWidth, roadEdge, corners: corners(plot) },
-          null,
-          2,
-        )}
-      </pre>
-    </main>
+    <div className="grid h-dvh grid-rows-[auto_1fr]">
+      <Navbar summary={env?.ok ? `${t.plot} ${num(env.landM2)} m² · ${zone} · ${t.types[buildingType]}` : undefined} />
+      <main className="grid min-h-0 grid-cols-[320px_1fr_380px]">
+        <InputsPanel
+          zone={zone}
+          onZone={setZone}
+          buildingType={buildingType}
+          onBuildingType={setBuildingType}
+          roadWidth={roadWidth}
+          onRoadWidth={setRoadWidth}
+          roadEdge={roadEdge}
+          hasPlot={plot !== null}
+          picking={picking}
+          onPick={() => setPicking((p) => !p)}
+          onNewPlot={() => {
+            setPlot(null)
+            setRoadEdge(null)
+            setPicking(false)
+          }}
+        />
+        {/* The first click on the map (outside the card) dismisses the coach card. */}
+        <section
+          className="relative min-h-0"
+          aria-label="3D map of plot and allowed building envelope"
+          onPointerDown={(e) => (e.target as Element).closest("[data-coach]") || setCoach(false)}
+        >
+          <BangkokMap
+            plot={plot}
+            envelope={shown ? toGeoJSON(shown) : undefined}
+            roadEdge={roadEdge}
+            picking={picking}
+            onPlotChange={handlePlotChange}
+            onRoadEdgePick={(i) => {
+              setRoadEdge(i)
+              setPicking(false)
+            }}
+          />
+          {coach && !plot && <CoachCard />}
+        </section>
+        <ResultPanel env={env} />
+      </main>
+    </div>
   )
 }
 
