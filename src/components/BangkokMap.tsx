@@ -9,6 +9,9 @@ import { nearestEdge } from '@/lib/edges'
 
 import 'maplibre-gl/dist/maplibre-gl.css'
 
+// Turbopack can't serve v6's module worker from node_modules; postinstall copies it to public/.
+maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs')
+
 
 type Slabs = FeatureCollection<Polygon>
 export type Plot = Feature<Polygon>
