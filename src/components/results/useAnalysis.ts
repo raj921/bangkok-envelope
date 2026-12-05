@@ -5,14 +5,9 @@ import type { Polygon } from 'geojson'
 import { computeEnvelope, toGeoJSON } from '@/lib/envelope'
 import { computeDesigns, designToGeoJSON, type Design } from '@/lib/designs'
 import type { BuildingType, Zone } from '@/lib/rules'
-import type { MapTheme } from '@/components/BangkokMap'
+import { PALETTE, type MapTheme } from '@/components/map/theme'
 import type { Design as View } from '@/components/shell/ResultPanel'
 
-// Same values as --design-a/--design-b/--fail in globals.css; the map can't read CSS variables.
-const COLORS = {
-  light: { a: '#B36B00', b: '#6A4FD1', bad: '#B8321F' },
-  dark: { a: '#FFB22E', b: '#A797FF', bad: '#FF6A5A' },
-}
 
 type Input = { plot: Polygon | null; roadEdge: number | null; roadWidth: number; zone: Zone; buildingType: BuildingType }
 
@@ -21,6 +16,12 @@ const passes = (d: Design) => d.floors.length > 0 && d.checks.every((c) => c.pas
 /** Envelope + designs for the current brief. Until the user picks a tab, show the best passing design ("ask once"). */
 export function useAnalysis({ plot, roadEdge, roadWidth, zone, buildingType }: Input, theme: MapTheme) {
   const [picked, setPicked] = useState<View | null>(null)
+  // A new plot (cleared, then drawn) goes back to the best design.
+  const [had, setHad] = useState(plot !== null)
+  if (had !== (plot !== null)) {
+    setHad(plot !== null)
+    setPicked(null)
+  }
 
   const env = useMemo(
     () => (plot && roadEdge !== null ? computeEnvelope({ plot, roadEdge, roadWidth, zone, buildingType }) : null),
@@ -35,7 +36,7 @@ export function useAnalysis({ plot, roadEdge, roadWidth, zone, buildingType }: I
   const view = picked ?? auto
   const design = designs.find((d) => d.id.toLowerCase() === view) ?? null
   const branch = env?.ok ? env[design?.branch ?? env.best ?? 'low'] : null
-  const c = COLORS[theme]
+  const c = PALETTE[theme]
 
   return {
     env,

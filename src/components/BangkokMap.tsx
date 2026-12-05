@@ -14,6 +14,7 @@ import { onEdgeClick } from './map/pick'
 import { clearSite, prepareClearing } from './map/clearSite'
 import { detectRoad, type AutoRoad } from './map/autoRoad'
 import { PALETTE, applyBasemapTheme, type MapTheme } from './map/theme'
+import MapSkeleton from './map/MapSkeleton'
 
 import 'maplibre-gl/dist/maplibre-gl.css'
 
@@ -38,6 +39,7 @@ export default function BangkokMap({
   onPlotChange,
   onRoadEdgePick,
   onAutoRoad,
+  onCornerRefused,
   ref,
 }: {
   envelope?: Slabs
@@ -57,6 +59,8 @@ export default function BangkokMap({
   onRoadEdgePick?: (index: number) => void
   /** Called after a plot is drawn with the guessed frontage road, or null if none is near. */
   onAutoRoad?: (road: AutoRoad | null) => void
+  /** While drawing: true when the last click was skipped because the outline would cross itself. */
+  onCornerRefused?: (refused: boolean) => void
   ref?: Ref<MapHandle | null>
 }) {
   const container = useRef<HTMLDivElement>(null)
@@ -65,9 +69,9 @@ export default function BangkokMap({
   const [edges, setEdges] = useState<EdgesLayer>()
 
   // Map handlers are bound once on load, so they read the latest props through this ref.
-  const latest = useRef({ picking, theme, padding, roadEdge, plot, onPlotChange, onRoadEdgePick, onAutoRoad })
+  const latest = useRef({ picking, drawing, theme, padding, roadEdge, plot, onPlotChange, onRoadEdgePick, onAutoRoad, onCornerRefused })
   useEffect(() => {
-    latest.current = { picking, theme, padding, roadEdge, plot, onPlotChange, onRoadEdgePick, onAutoRoad }
+    latest.current = { picking, drawing, theme, padding, roadEdge, plot, onPlotChange, onRoadEdgePick, onAutoRoad, onCornerRefused }
   })
 
   useEffect(() => {
@@ -78,7 +82,7 @@ export default function BangkokMap({
       pixelRatio: Math.min(window.devicePixelRatio, 2),
       attributionControl: { compact: true }, // the full credit opens from the (i) button, clear of the camera bar
     })
-    m.getCanvas().setAttribute('aria-label', '3D map of plot and allowed building envelope')
+    m.getCanvas().setAttribute('aria-label', 'Map: drag to move, scroll to zoom') // the section around it names the whole stage
     let draw: TerraDraw | undefined
 
     m.on('load', () => {
@@ -89,11 +93,14 @@ export default function BangkokMap({
 
       // Guess the road before the camera moves (it reads what is on screen); the road-edge effect then frames from the road.
       const d = createDraw(m, (p) => {
+        latest.current.onPlotChange?.(p)
         const road = detectRoad(m, p)
         latest.current.onAutoRoad?.(road)
         if (!road) flyToPlot(m, p, null, 'overview', latest.current.padding)
-      })
-      d.on('change', () => latest.current.onPlotChange?.(currentPlot(d) ?? null))
+      }, (ok) => latest.current.onCornerRefused?.(!ok))
+      // While drawing, the old plot is still in the snapshot; the finish handler above reports the new one.
+      // Read the prop, not getMode(): leaving select mode deselects (a change) before the mode switches.
+      d.on('change', () => latest.current.drawing || latest.current.onPlotChange?.(currentPlot(d) ?? null))
 
       onEdgeClick(m, d, () => latest.current.picking, (i) => latest.current.onRoadEdgePick?.(i))
 
@@ -133,7 +140,8 @@ export default function BangkokMap({
   // Freeze the plot while picking, otherwise the click would also drag or add a corner.
   useEffect(() => {
     if (!draw || !map) return
-    draw.setMode(picking ? 'static' : drawing ? 'polygon' : currentPlot(draw) ? 'select' : 'static')
+    const mode = picking ? 'static' : drawing ? 'polygon' : currentPlot(draw) ? 'select' : 'static'
+    if (draw.getMode() !== mode) draw.setMode(mode) // setMode restarts even the same mode, which drops the selection
     map.getCanvas().style.cursor = picking || drawing ? 'crosshair' : ''
   }, [draw, map, picking, drawing])
 
@@ -155,5 +163,5 @@ export default function BangkokMap({
     map?.getSource<maplibregl.GeoJSONSource>('plot-labels')?.setData({ type: 'FeatureCollection', features: ring ? edgeLabels(ring, roadEdge) : [] })
   }, [map, plot, roadEdge])
 
-  return <div ref={container} className="h-full w-full" />
+  return <div ref={container} className="h-full w-full">{!map && <MapSkeleton />}</div>
 }

@@ -10,7 +10,7 @@ import { ZONES, type BuildingType, type Zone } from '@/lib/rules'
 
 const Field = ({ label, htmlFor, note, children }: { label: string; htmlFor?: string; note?: ReactNode; children: ReactNode }) => (
   <div className="grid gap-2">
-    <label htmlFor={htmlFor} className="text-body-sm font-semibold">
+    <label htmlFor={htmlFor} className="text-body font-semibold">
       {label}
     </label>
     {children}
@@ -88,7 +88,7 @@ export default function InputsPanel(props: {
             setText(e.target.value)
             if (e.target.valueAsNumber > 0) props.onRoadWidth(e.target.valueAsNumber)
           }}
-          className="h-9 bg-panel font-mono text-figure dark:bg-panel"
+          className="h-9 font-mono"
         />
         <div className="flex gap-1" role="group" aria-label={t.roadWidth}>
           {WIDTHS.map((w) => (
@@ -97,8 +97,11 @@ export default function InputsPanel(props: {
               size="sm"
               variant="outline"
               aria-pressed={props.roadWidth === w}
-              onClick={() => props.onRoadWidth(w)}
-              className="flex-1 bg-panel font-mono aria-pressed:bg-accent-wash aria-pressed:text-accent-fg dark:bg-panel"
+              onClick={() => {
+                setText(String(w)) // refills a cleared field even when w is already the width
+                props.onRoadWidth(w)
+              }}
+              className="flex-1 font-mono aria-pressed:bg-accent-wash aria-pressed:text-accent-fg"
             >
               {w}
             </Button>
@@ -112,7 +115,6 @@ export default function InputsPanel(props: {
           variant={props.picking ? 'default' : 'outline'}
           disabled={!props.hasPlot}
           onClick={props.onPick}
-          className={props.picking ? 'dark:border-marigold' : 'bg-panel dark:bg-panel'}
         >
           <Route {...icon} />
           {!props.hasPlot ? t.drawFirst : props.picking ? t.clickRoadSide : props.roadEdge === null ? t.pickRoadEdge : props.roadName !== null ? t.roadFound(props.roadName) : t.roadEdgeN(props.roadEdge + 1)}

@@ -2,7 +2,6 @@ import type { Map as MapLibreMap, PaddingOptions } from 'maplibre-gl'
 import type { TerraDraw } from 'terra-draw'
 import { flyToPlot, type CameraPreset } from './camera'
 import { currentPlot, type Plot } from './draw'
-import { detectRoad, type AutoRoad } from './autoRoad'
 
 /** What the page can ask of the map: camera views, a ready-made plot, and the drawing buttons. */
 export type MapHandle = {
@@ -11,8 +10,6 @@ export type MapHandle = {
   undo: () => void
   finish: () => void
   flyTo: (center: [number, number]) => void
-  /** Frontage road for an edited plot (corners added or removed), read from what the map shows. */
-  guessRoad: (plot: Plot) => AutoRoad | null
 }
 
 type Latest = { roadEdge: number | null; padding: PaddingOptions; onPlotChange?: (plot: Plot | null) => void }
@@ -36,6 +33,5 @@ export function mapHandle(map: MapLibreMap, draw: TerraDraw, latest: () => Lates
     // Terra Draw has no public finish call; its polygon mode closes on an Enter keyup on the canvas.
     finish: () => map.getCanvas().dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter' })),
     flyTo: (center) => map.flyTo({ center, zoom: 17.6, pitch: 45, duration: 1200, essential: false }),
-    guessRoad: (p) => detectRoad(map, p),
   }
 }

@@ -11,15 +11,15 @@ export default function CoachCard(props: { onDraw: () => void; onSample: () => v
   const { t } = useT()
   return (
     <div className="pointer-events-none absolute inset-0 grid place-items-center p-4">
-      <div data-coach className="pointer-events-auto grid w-[min(380px,100%)] gap-3 border border-line bg-panel p-5">
+      <div data-coach className="pointer-events-auto grid w-[min(380px,100%)] gap-4 border border-line bg-panel p-6">
         <h2 className="text-heading font-semibold text-fg-1">{t.coachTitle}</h2>
-        <p className="text-body-sm text-fg-2">{t.coachLine}</p>
+        <p className="text-body text-fg-2">{t.coachLine}</p>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={props.onDraw} size="lg" className="px-3 dark:border-marigold">
+          <Button onClick={props.onDraw} size="lg" className="px-4">
             <PenLine {...icon} />
             {t.drawPlot}
           </Button>
-          <Button onClick={props.onSample} size="lg" variant="outline" className="bg-panel px-3 dark:bg-panel">
+          <Button onClick={props.onSample} size="lg" variant="outline" className="px-4">
             <MapPin {...icon} />
             {t.trySample}
           </Button>

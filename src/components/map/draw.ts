@@ -15,17 +15,23 @@ export const currentPlot = (draw: Pick<TerraDraw, 'getSnapshot'>) =>
     | undefined
 
 /** Terra Draw with one plot at a time: polygon drawing (no self-intersections), then select/edit. */
-export function createDraw(map: MapLibreMap, onFinish: (plot: Plot) => void) {
+export function createDraw(map: MapLibreMap, onFinish: (plot: Plot) => void, onCorner?: (accepted: boolean) => void) {
   const d = new TerraDraw({
     adapter: new TerraDrawMapLibreGLAdapter({ map }),
     modes: [
-      new TerraDrawPolygonMode({ validation: (f) => ValidateNotSelfIntersecting(f) }),
+      new TerraDrawPolygonMode({
+        validation: (f, ctx) => {
+          const r = ValidateNotSelfIntersecting(f)
+          if (String(ctx.updateType) === 'commit') onCorner?.(r.valid) // Terra Draw drops a crossing corner silently, so report it
+          return r
+        },
+      }),
       new TerraDrawSelectMode({
         flags: {
           polygon: {
             feature: {
               draggable: true,
-              coordinates: { draggable: true, midpoints: true, deletable: true },
+              coordinates: { draggable: true, midpoints: { draggable: true }, deletable: true }, // drag an edge's middle dot to add a corner
             },
           },
         },

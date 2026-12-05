@@ -1,5 +1,6 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import { EdgesLayer } from './edges-layer'
+import { PALETTE } from './theme'
 
 const EMPTY = { type: 'FeatureCollection' as const, features: [] }
 
@@ -28,7 +29,7 @@ export function addOverlays(m: MapLibreMap) {
     type: 'line',
     source: 'road-edge',
     layout: { 'line-cap': 'round' },
-    paint: { 'line-color': '#f97316', 'line-width': 6 },
+    paint: { 'line-color': PALETTE.light.road, 'line-width': 6 },
   })
   // Edge lengths at each edge midpoint, so the user can check the outline against a survey.
   m.addSource('plot-labels', { type: 'geojson', data: EMPTY })

@@ -8,27 +8,27 @@ import { useT } from '@/i18n'
 export default function StepGuide({ current }: { current: number }) {
   const { t } = useT()
   return (
-    <section aria-labelledby="steps-title" className="grid gap-3">
+    <section aria-labelledby="steps-title" className="grid gap-4">
       <h2 id="steps-title" className="text-caption font-semibold text-fg-3">
         {t.stepsTitle}
       </h2>
-      <ol className="grid gap-2.5">
+      <ol className="grid gap-2">
         {t.steps.map((s, i) => {
           const done = i < current
           const now = i === current
           return (
-            <li key={s.title} aria-current={now ? 'step' : undefined} className="grid grid-cols-[22px_1fr] gap-x-2.5">
+            <li key={s.title} aria-current={now ? 'step' : undefined} className="grid grid-cols-[24px_1fr] gap-x-2">
               <span
                 className={cn(
-                  'grid size-[22px] place-items-center border text-caption font-semibold tabular-nums',
+                  'grid size-6 place-items-center border text-caption font-semibold tabular-nums',
                   done && 'border-pass bg-pass-bg text-pass',
-                  now && 'border-marigold bg-marigold text-fg-1',
+                  now && 'border-fg-1 bg-fg-1 text-panel',
                   !done && !now && 'border-line text-fg-3',
                 )}
               >
                 {done ? <Check className="size-3.5" strokeWidth={2.5} aria-label={t.stepDone} /> : i + 1}
               </span>
-              <span className={cn('text-body-sm font-semibold', now ? 'text-fg-1' : 'text-fg-2')}>
+              <span className={cn('text-body font-semibold', now ? 'text-fg-1' : 'text-fg-2')}>
                 {s.title}
                 {now && <span className="sr-only"> ({t.stepNow})</span>}
               </span>

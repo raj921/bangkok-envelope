@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
+import house from "./eslint/design-scale.mjs";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -10,7 +11,15 @@ const eslintConfig = defineConfig([
     ignores: ["src/components/ui/**"],
     rules: {
       "max-lines": ["error", { max: 150, skipBlankLines: true, skipComments: true }],
+      // Guard clauses: handle the bad case first and return/continue, so the main path stays flat.
+      "max-depth": ["error", 3],
     },
+  },
+  {
+    files: ["src/components/**/*.{ts,tsx}", "src/app/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.ts"],
+    plugins: { house },
+    rules: { "house/design-scale": "error" },
   },
   {
     files: ["src/lib/**/*.ts"],

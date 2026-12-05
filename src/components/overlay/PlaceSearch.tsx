@@ -2,7 +2,6 @@
 
 import { useRef, useState } from 'react'
 import { Search } from 'lucide-react'
-import { cn } from '@/lib/utils'
 import { useT } from '@/i18n'
 
 type Place = { label: string; center: [number, number] }
@@ -52,7 +51,7 @@ export default function PlaceSearch({ onPick }: { onPick: (center: [number, numb
 
   return (
     <div className="relative w-[min(320px,100%)]">
-      <Search className="pointer-events-none absolute top-2.5 left-2.5 size-4 text-fg-3" strokeWidth={1.75} aria-hidden />
+      <Search className="pointer-events-none absolute top-2 left-2 size-4 text-fg-3" strokeWidth={1.75} aria-hidden />
       <input
         type="search"
         role="combobox"
@@ -70,12 +69,12 @@ export default function PlaceSearch({ onPick }: { onPick: (center: [number, numb
           } else if (e.key === 'Enter' && list[active]) pick(list[active])
           else if (e.key === 'Escape') setResults(null)
         }}
-        className="h-9 w-full border border-line bg-panel pr-2 pl-8 text-body-sm outline-none placeholder:text-fg-3 focus-visible:border-marigold"
+        className="h-9 w-full border border-line bg-panel pr-2 pl-8 text-body outline-none placeholder:text-fg-3 focus-visible:border-marigold"
       />
       {results !== null && (
-        <ul id="place-results" role="listbox" className="absolute inset-x-0 top-10 z-10 grid border border-line bg-panel py-1 text-body-sm">
+        <ul id="place-results" role="listbox" className="absolute inset-x-0 top-10 z-10 grid border border-line bg-panel py-1 text-body">
           {results === 'error' || !results.length ? (
-            <li className="px-3 py-2 text-fg-3">{results === 'error' ? t.searchFail : t.searchNone}</li>
+            <li className="px-4 py-2 text-fg-3">{results === 'error' ? t.searchFail : t.searchNone}</li>
           ) : (
             results.map((p, i) => (
               <li
@@ -85,7 +84,7 @@ export default function PlaceSearch({ onPick }: { onPick: (center: [number, numb
                 aria-selected={i === active}
                 onPointerDown={(e) => (e.preventDefault(), pick(p))}
                 onPointerEnter={() => setActive(i)}
-                className={cn('cursor-pointer truncate px-3 py-2', i === active && 'bg-accent-wash')}
+                className="cursor-pointer truncate px-4 py-2 aria-selected:bg-accent-wash"
               >
                 {p.label}
               </li>

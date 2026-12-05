@@ -11,17 +11,17 @@ export default function Navbar({ summary, onHelp }: { summary?: string; onHelp: 
   const { t, lang } = useT()
   const theme = useTheme()
   return (
-    <header className="flex h-14 items-center gap-3 border-b border-line bg-page px-4 sm:gap-6">
-      <div className="flex items-center gap-2.5">
+    <header className="flex h-14 items-center gap-4 border-b border-line bg-page px-4 sm:gap-6">
+      <div className="flex items-center gap-2">
         {/* Mark: stacked slabs, the envelope in miniature. */}
-        <svg viewBox="0 0 24 24" className="size-6 text-marigold" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinejoin="round" aria-hidden>
+        <svg viewBox="0 0 24 24" className="size-6 text-fg-1" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinejoin="round" aria-hidden>
           <path d="M3 21V16h3v-4h3V7h6v5h3v4h3v5Z" />
         </svg>
         <span className="text-heading font-semibold">{t.product}</span>
       </div>
-      {summary && <span className="hidden truncate text-body-sm text-fg-2 tabular-nums md:inline">{summary}</span>}
+      {summary && <span className="hidden truncate text-body text-fg-2 tabular-nums md:inline">{summary}</span>}
       <div className="ml-auto flex items-center gap-2">
-        <Button variant="ghost" size="lg" onClick={onHelp} aria-label={t.help} className="px-2.5">
+        <Button variant="ghost" size="lg" onClick={onHelp} aria-label={t.help} className="px-2">
           <CircleHelp strokeWidth={1.75} aria-hidden />
           <span className="hidden sm:inline">{t.help}</span>
         </Button>
@@ -40,7 +40,6 @@ export default function Navbar({ summary, onHelp }: { summary?: string; onHelp: 
           size="icon-lg"
           aria-label={theme === 'dark' ? t.toLight : t.toDark}
           onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-          className="bg-panel dark:bg-panel"
         >
           {theme === 'dark' ? <Sun strokeWidth={1.75} /> : <Moon strokeWidth={1.75} />}
         </Button>

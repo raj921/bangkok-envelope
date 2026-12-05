@@ -15,8 +15,10 @@ import type { BuildingType, Zone } from "@/lib/rules"
 import Checklist from "@/components/results/Checklist"
 import { useAnalysis } from "@/components/results/useAnalysis"
 import { SAMPLE_PLOT } from "@/components/results/sample"
+import { followEdge } from "@/lib/edges"
 
 const corners = (plot: Plot | null) => plot?.geometry.coordinates[0].length ?? 0
+const ring = (plot: Plot) => plot.geometry.coordinates[0] as [number, number][]
 
 const Page = () => {
   const [plot, setPlot] = useState<Plot | null>(null)
@@ -27,6 +29,7 @@ const Page = () => {
   const [buildingType, setBuildingType] = useState<BuildingType>("condo")
   const [picking, setPicking] = useState(false)
   const [drawing, setDrawing] = useState(false)
+  const [refused, setRefused] = useState(false)
   const [coach, setCoach] = useState(true)
   const { t, num } = useT()
   const theme = useTheme()
@@ -42,23 +45,31 @@ const Page = () => {
     if (road) setRoadWidth(road.width)
   }
   const handlePlotChange = (next: Plot | null) => {
-    // Corners added or removed renumber the edges, so the road side has to be found again.
-    if (corners(next) !== corners(plot)) setRoadEdge(next && plot ? (mapRef.current?.guessRoad(next)?.edge ?? null) : null)
+    // Corners added or removed renumber the edges; keep the road on the same side of the plot.
+    if (corners(next) !== corners(plot)) setRoadEdge(next && plot && roadEdge !== null ? followEdge(ring(plot), ring(next), roadEdge) : null)
     if (next) setDrawing(false)
     setPlot(next)
   }
   const startDrawing = () => {
     setCoach(false)
     setPicking(false)
+    setRefused(false)
     setDrawing(true)
   }
   const openHelp = () => helpRef.current?.showModal()
+  const loadSample = () => {
+    setCoach(false)
+    mapRef.current?.loadPlot(SAMPLE_PLOT.plot)
+    applyRoad({ edge: SAMPLE_PLOT.roadEdge, width: SAMPLE_PLOT.roadWidth, name: null })
+    setRoadName(null)
+  }
+  const showCoach = coach && !plot && !drawing
 
   return (
     <div className="grid h-dvh grid-rows-[auto_1fr]">
       <Navbar summary={env?.ok ? `${t.plot} ${num(env.landM2)} m² · ${zone} · ${t.types[buildingType]}` : undefined} onHelp={openHelp} />
       {/* Below 1024 px the map comes first and the panels stack under it. */}
-      <main className="grid min-h-0 grid-cols-1 overflow-y-auto lg:grid-cols-[320px_1fr_380px] lg:overflow-hidden">
+      <main className="grid min-h-0 grid-cols-1 overflow-y-auto max-lg:auto-rows-max lg:grid-cols-[320px_1fr_380px] lg:overflow-hidden">
         <InputsPanel
           zone={zone}
           onZone={setZone}
@@ -98,22 +109,12 @@ const Page = () => {
               setPicking(false)
             }}
             onAutoRoad={applyRoad}
+            onCornerRefused={setRefused}
           />
-          <MapOverlays map={mapRef} drawing={drawing} hasPlot={plot !== null} onDraw={startDrawing} onCancel={() => setDrawing(false)} onSearch={() => setCoach(false)} />
-          {coach && !plot && !drawing && (
-            <CoachCard
-              onDraw={startDrawing}
-              onHelp={openHelp}
-              onSample={() => {
-                setCoach(false)
-                mapRef.current?.loadPlot(SAMPLE_PLOT.plot)
-                applyRoad({ edge: SAMPLE_PLOT.roadEdge, width: SAMPLE_PLOT.roadWidth, name: null })
-                setRoadName(null)
-              }}
-            />
-          )}
+          <MapOverlays map={mapRef} drawing={drawing} refused={refused} hasPlot={plot !== null} coach={showCoach} onDraw={startDrawing} onCancel={() => setDrawing(false)} onSearch={() => setCoach(false)} />
+          {showCoach && <CoachCard onDraw={startDrawing} onHelp={openHelp} onSample={loadSample} />}
         </section>
-        <ResultPanel env={env} shownDesign={a.design} design={a.view} onDesign={a.setView}>
+        <ResultPanel env={env} shownDesign={a.design} design={a.view} onDesign={a.setView} onSample={loadSample}>
           {a.design && <Checklist checks={a.design.checks} />}
         </ResultPanel>
       </main>

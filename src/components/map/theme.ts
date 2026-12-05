@@ -2,15 +2,18 @@ import type { Map as MapLibreMap, ExpressionSpecification } from 'maplibre-gl'
 
 export type MapTheme = 'light' | 'dark'
 
-// Map tokens from ui-spec §1.1 / §3.2. Names stay the same across themes, values change.
+// Map colours. MapLibre can't read CSS variables, so the ones with a CSS twin (env, a, b, bad, road)
+// are checked against globals.css by src/app/tokens.test.ts.
 export const PALETTE = {
   light: {
     land: '#EEEBE3', water: '#C9D6DC', roadMajor: '#FFFFFF', roadMinor: '#F7F5EF', casing: '#D9D4C8',
     building: '#D6D2C8', label: '#6B665B', env: '#1667C9', envOpacity: 0.18, light: 0.45,
+    a: '#B36B00', b: '#6A4FD1', bad: '#B8321F', road: '#EA580C',
   },
   dark: {
     land: '#141513', water: '#0F1B21', roadMajor: '#2A2B27', roadMinor: '#20211E', casing: '#0B0C0A',
     building: '#2C2D29', label: '#8C887D', env: '#6CC6FF', envOpacity: 0.14, light: 0.3,
+    a: '#FFB22E', b: '#A797FF', bad: '#FF6A5A', road: '#F97316',
   },
 } as const
 

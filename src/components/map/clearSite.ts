@@ -14,11 +14,23 @@ export function prepareClearing(map: MapLibreMap) {
   if (b !== undefined) map.setPaintProperty(LAYER, 'fill-extrusion-base', ['case', cleared, 0, b])
 }
 
+// Last cleared set per map. Runs on every idle, so it must be idempotent: changing feature state
+// re-renders the map, which fires idle again, and an unconditional update never lets the map settle.
+const cleared = new WeakMap<MapLibreMap, string>()
+
 export function clearSite(map: MapLibreMap, plot: Plot | null) {
   const source = map.getLayer(LAYER)?.source
   if (!source) return
+  const ids = plot ? onPlot(map, plot) : []
+  const key = ids.join(',')
+  if (key === (cleared.get(map) ?? '')) return
+  cleared.set(map, key)
   map.removeFeatureState({ source, sourceLayer: 'building' })
-  if (!plot) return
+  for (const id of ids) map.setFeatureState({ source, sourceLayer: 'building', id }, { cleared: true })
+}
+
+/** Ids of rendered buildings that overlap the plot: a corner inside it, its centre inside it, or it contains the plot's centre. */
+function onPlot(map: MapLibreMap, plot: Plot) {
   const ring = plot.geometry.coordinates[0]
   const px = ring.map((c) => map.project(c as [number, number]))
   const box: [[number, number], [number, number]] = [
@@ -26,10 +38,11 @@ export function clearSite(map: MapLibreMap, plot: Plot | null) {
     [Math.max(...px.map((p) => p.x)), Math.max(...px.map((p) => p.y))],
   ]
   const mid = centroid(ring)
-  // On the plot if it overlaps it: a corner inside the plot, its centre inside, or it contains the plot's centre.
-  const onPlot = (b: number[][]) => inRing(centroid(b), ring) || inRing(mid, b) || b.some((c) => inRing(c, ring))
+  const overlaps = (b: number[][]) => inRing(centroid(b), ring) || inRing(mid, b) || b.some((c) => inRing(c, ring))
+  const ids = new Set<string | number>()
   for (const f of map.queryRenderedFeatures(box, { layers: [LAYER] })) {
     const outer = f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates[0][0] : null
-    if (outer && f.id !== undefined && onPlot(outer)) map.setFeatureState({ source, sourceLayer: 'building', id: f.id }, { cleared: true })
+    if (outer && f.id !== undefined && overlaps(outer)) ids.add(f.id)
   }
+  return [...ids].sort()
 }

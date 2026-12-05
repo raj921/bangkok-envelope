@@ -4,28 +4,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Type scale from ui-spec §3.1. Thai line-heights and tracking are overridden under :lang(th) below. */
+/* Four type sizes on a 1.25 ratio: 12 → 15 → 19 → 24 px. Lint (design-scale) blocks any other size.
+   Thai line-heights and tracking are overridden under :lang(th) below. */
 @theme {
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--letter-spacing: 0.01em;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-heading: 19px;
+  --text-heading--line-height: 26px;
+  --text-heading--letter-spacing: -0.01em;
   --text-title: 24px;
   --text-title--line-height: 30px;
   --text-title--letter-spacing: -0.02em;
-  --text-heading: 17px;
-  --text-heading--line-height: 24px;
-  --text-heading--letter-spacing: -0.01em;
-  --text-body: 15px;
-  --text-body--line-height: 22px;
-  --text-body-sm: 14px;
-  --text-body-sm--line-height: 20px;
-  --text-caption: 13px;
-  --text-caption--line-height: 18px;
-  --text-figure-lg: 22px;
-  --text-figure-lg--line-height: 28px;
-  --text-figure-lg--letter-spacing: -0.01em;
-  --text-figure: 14px;
-  --text-figure--line-height: 20px;
-  --text-clause: 12px;
-  --text-clause--line-height: 16px;
-  --text-clause--letter-spacing: 0.02em;
   /* Hairline rules, not shadows (Sodium). */
   --shadow-xs: 0 0 #0000;
   --shadow-sm: 0 0 #0000;
@@ -68,6 +60,7 @@
   --color-accent-fg: var(--accent-fg);
   --color-accent-wash: var(--accent-wash);
   --color-env: var(--env);
+  --color-road: var(--road);
   --color-design-a: var(--design-a);
   --color-design-b: var(--design-b);
   --color-pass: var(--pass);
@@ -100,6 +93,7 @@
   --accent-wash: #fff1c7;
   --focus: #8a5a00;
   --env: #1667c9;
+  --road: #ea580c;
   --design-a: #b36b00;
   --design-b: #6a4fd1;
   --pass: #1c7a4b;
@@ -128,6 +122,7 @@
   --accent-wash: #3a2f0a;
   --focus: #ffc233;
   --env: #6cc6ff;
+  --road: #f97316;
   --design-a: #ffb22e;
   --design-b: #a797ff;
   --pass: #46c485;
@@ -164,15 +159,22 @@
 
 /* Thai has stacked marks: taller lines, never negative tracking (spec §3.1). */
 :lang(th) {
+  --text-caption--line-height: 20px;
+  --text-caption--letter-spacing: 0;
+  --text-body--line-height: 26px;
+  --text-heading--line-height: 30px;
+  --text-heading--letter-spacing: 0;
   --text-title--line-height: 34px;
   --text-title--letter-spacing: 0;
-  --text-heading--line-height: 28px;
-  --text-heading--letter-spacing: 0;
-  --text-body--line-height: 26px;
-  --text-body-sm--line-height: 24px;
-  --text-caption--line-height: 22px;
-  --text-sm--line-height: 1.7;
-  --text-xs--line-height: 1.7;
+}
+
+/* iOS zooms into any field under 16 px on focus. */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
