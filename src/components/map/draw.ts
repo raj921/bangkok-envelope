@@ -1,6 +1,9 @@
 import type { Map as MapLibreMap } from 'maplibre-gl'
 import type { Feature, Polygon } from 'geojson'
-import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode, ValidateNotSelfIntersecting } from 'terra-draw'
+import {
+  TerraDraw, TerraDrawModeUndoRedo, TerraDrawPolygonMode, TerraDrawSelectMode, TerraDrawUndoRedoKeyboardShortcuts,
+  ValidateNotSelfIntersecting,
+} from 'terra-draw'
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
 
 export type Plot = Feature<Polygon>
@@ -28,9 +31,11 @@ export function createDraw(map: MapLibreMap, onFinish: (plot: Plot) => void) {
         },
       }),
     ],
+    // Undo the last corner while drawing (button, or Ctrl/Cmd+Z).
+    undoRedo: { modeLevel: new TerraDrawModeUndoRedo(), keyboardShortcuts: new TerraDrawUndoRedoKeyboardShortcuts() },
   })
   d.start()
-  d.setMode('polygon')
+  d.setMode('static') // the map pans until the user chooses to draw
 
   // A newly finished polygon replaces the old one, then becomes editable.
   d.on('finish', (id, { mode }) => {

@@ -5,6 +5,8 @@ import * as maplibregl from 'maplibre-gl'
 import type { FeatureCollection, Polygon } from 'geojson'
 import type { TerraDraw } from 'terra-draw'
 import { CAMERA_LIMITS, PANEL_PADDING, flyToPlot, type CameraPreset } from './map/camera'
+import { mapHandle, type MapHandle } from './map/handle'
+import { edgeLabels } from '@/lib/geo'
 import { createDraw, currentPlot, type Plot } from './map/draw'
 import type { EdgesLayer } from './map/edges-layer'
 import { addOverlays } from './map/layers'
@@ -19,8 +21,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs')
 
 type Slabs = FeatureCollection<Polygon>
-export type { Plot, CameraPreset, MapTheme, AutoRoad }
-export type MapHandle = { preset: (name: CameraPreset) => void; loadPlot: (plot: Plot) => void }
+export type { Plot, CameraPreset, MapTheme, AutoRoad, MapHandle }
 
 const EMPTY: Slabs = { type: 'FeatureCollection', features: [] }
 
@@ -31,6 +32,7 @@ export default function BangkokMap({
   plot = null,
   roadEdge = null,
   picking = false,
+  drawing = false,
   theme = 'light',
   padding = PANEL_PADDING,
   onPlotChange,
@@ -46,6 +48,8 @@ export default function BangkokMap({
   plot?: Plot | null
   roadEdge?: number | null
   picking?: boolean
+  /** Polygon drawing is on; otherwise the map pans (and an existing plot can be edited). */
+  drawing?: boolean
   theme?: MapTheme
   /** Screen space the plot must stay clear of when the camera frames it. */
   padding?: maplibregl.PaddingOptions
@@ -53,7 +57,7 @@ export default function BangkokMap({
   onRoadEdgePick?: (index: number) => void
   /** Called after a plot is drawn with the guessed frontage road, or null if none is near. */
   onAutoRoad?: (road: AutoRoad | null) => void
-  ref?: Ref<MapHandle>
+  ref?: Ref<MapHandle | null>
 }) {
   const container = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<maplibregl.Map>()
@@ -72,6 +76,7 @@ export default function BangkokMap({
       style: 'https://tiles.openfreemap.org/styles/liberty',
       ...CAMERA_LIMITS,
       pixelRatio: Math.min(window.devicePixelRatio, 2),
+      attributionControl: { compact: true }, // the full credit opens from the (i) button, clear of the camera bar
     })
     m.getCanvas().setAttribute('aria-label', '3D map of plot and allowed building envelope')
     let draw: TerraDraw | undefined
@@ -92,6 +97,8 @@ export default function BangkokMap({
 
       onEdgeClick(m, d, () => latest.current.picking, (i) => latest.current.onRoadEdgePick?.(i))
 
+      // Dev and e2e only: lets tests and the console read map and drawing state.
+      if (process.env.NODE_ENV !== 'production') Object.assign(window, { __map: m, __draw: d })
       draw = d
       setDraw(d)
       setEdges(e)
@@ -104,22 +111,7 @@ export default function BangkokMap({
     }
   }, [])
 
-  useImperativeHandle(ref, () => ({
-    preset: (name) => {
-      const p = draw && currentPlot(draw)
-      if (map && p) flyToPlot(map, p, latest.current.roadEdge, name, latest.current.padding)
-    },
-    // Put a ready-made plot (sample or pasted) into Terra Draw as if the user had drawn it.
-    loadPlot: (p) => {
-      if (!map || !draw) return
-      draw.clear()
-      const [id] = draw.addFeatures([{ ...p, properties: { mode: 'polygon' } }]).map((r) => r.id)
-      draw.setMode('select')
-      if (id !== undefined) draw.selectFeature(id)
-      latest.current.onPlotChange?.(currentPlot(draw) ?? null)
-      flyToPlot(map, p, null, 'overview', latest.current.padding)
-    },
-  }), [map, draw])
+  useImperativeHandle<MapHandle | null, MapHandle | null>(ref, () => (map && draw ? mapHandle(map, draw, () => latest.current) : null), [map, draw])
 
   // Re-paint in place: setStyle would drop our sources and the Terra Draw plot.
   useEffect(() => {
@@ -141,16 +133,13 @@ export default function BangkokMap({
   // Freeze the plot while picking, otherwise the click would also drag or add a corner.
   useEffect(() => {
     if (!draw || !map) return
-    draw.setMode(picking ? 'static' : currentPlot(draw) ? 'select' : 'polygon')
-    map.getCanvas().style.cursor = picking ? 'crosshair' : ''
-  }, [draw, map, picking])
+    draw.setMode(picking ? 'static' : drawing ? 'polygon' : currentPlot(draw) ? 'select' : 'static')
+    map.getCanvas().style.cursor = picking || drawing ? 'crosshair' : ''
+  }, [draw, map, picking, drawing])
 
-  // The parent clearing `plot` ("New plot") wipes the drawing and starts a fresh one.
+  // The parent clearing `plot` ("New plot") wipes the drawing; the mode effect above decides what comes next.
   useEffect(() => {
-    if (draw && plot === null && currentPlot(draw)) {
-      draw.clear()
-      draw.setMode('polygon')
-    }
+    if (draw && plot === null && currentPlot(draw)) draw.clear()
   }, [draw, plot])
 
   // Once the road side is known, look in from the road: it is the one side with no buildings in the way.
@@ -163,6 +152,7 @@ export default function BangkokMap({
     const ring = plot?.geometry.coordinates[0]
     const coordinates = ring && roadEdge !== null ? ring.slice(roadEdge, roadEdge + 2) : []
     map?.getSource<maplibregl.GeoJSONSource>('road-edge')?.setData({ type: 'LineString', coordinates })
+    map?.getSource<maplibregl.GeoJSONSource>('plot-labels')?.setData({ type: 'FeatureCollection', features: ring ? edgeLabels(ring, roadEdge) : [] })
   }, [map, plot, roadEdge])
 
   return <div ref={container} className="h-full w-full" />

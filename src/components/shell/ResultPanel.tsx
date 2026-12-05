@@ -44,6 +44,7 @@ export default function ResultPanel(props: {
         <StatusStrip env={props.env} design={props.shownDesign} />
       </Section>
       <Section title={t.checks}>{props.children ?? <p className="text-body-sm text-fg-3">{t.checksEmpty}</p>}</Section>
+      <p className="p-4 text-caption text-fg-3">{t.disclaimer}</p>
     </aside>
   )
 }

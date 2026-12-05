@@ -1,6 +1,8 @@
 import type { BuildingType } from '@/lib/rules'
+import { guideEn, guideTh } from './guide'
 
 const en = {
+  ...guideEn,
   product: 'Bangkok Envelope',
   plot: 'Plot',
   language: 'Language',
@@ -19,7 +21,6 @@ const en = {
   roadEdgeN: (n: number) => `Road edge: ${n}`,
   roadFound: (name: string) => `Road: ${name || 'unnamed'} · change`,
   widthGuessed: 'Guessed from the road type. Check the real width.',
-  drawHint: 'Click each corner. Click the first corner again to finish.',
   newPlot: 'New plot',
   result: 'Result',
   designs: { envelope: 'Envelope', a: 'A · Tower', b: 'B · Courtyard' },
@@ -35,8 +36,8 @@ const en = {
   emptyResult: 'Draw a plot and pick its road edge to see what you can build.',
   checks: 'Checks',
   checksEmpty: 'Rule checks appear here.',
-  coachTitle: 'Draw your plot',
-  coachLine: 'Click each corner. Click the first point or press Enter to finish.',
+  coachTitle: 'Check what you can build',
+  coachLine: 'Move the map to your land, press Draw plot and click each corner. Or start with a sample.',
   trySample: 'Try a sample plot',
   pass: 'Pass',
   designGfa: 'This design, floor area',
@@ -48,6 +49,7 @@ const en = {
 export type Dict = typeof en
 
 const th: Dict = {
+  ...guideTh,
   product: 'ขอบเขตอาคาร กรุงเทพฯ',
   plot: 'ที่ดิน',
   language: 'ภาษา',
@@ -66,7 +68,6 @@ const th: Dict = {
   roadEdgeN: (n) => `ด้านติดถนน: ${n}`,
   roadFound: (name) => `ถนน: ${name || 'ไม่มีชื่อ'} · เปลี่ยน`,
   widthGuessed: 'ประมาณจากประเภทถนน โปรดตรวจสอบความกว้างจริง',
-  drawHint: 'คลิกที่มุมแต่ละมุม คลิกมุมแรกอีกครั้งเพื่อจบ',
   newPlot: 'วาดที่ดินใหม่',
   result: 'ผลลัพธ์',
   designs: { envelope: 'ขอบเขต', a: 'A · ทาวเวอร์', b: 'B · ล้อมคอร์ท' },
@@ -82,8 +83,8 @@ const th: Dict = {
   emptyResult: 'วาดที่ดินและเลือกด้านที่ติดถนน เพื่อดูว่าสร้างอะไรได้บ้าง',
   checks: 'รายการตรวจสอบ',
   checksEmpty: 'ผลการตรวจตามกฎจะแสดงที่นี่',
-  coachTitle: 'วาดขอบเขตที่ดิน',
-  coachLine: 'คลิกที่มุมแต่ละมุม แล้วคลิกจุดแรกหรือกด Enter เพื่อจบ',
+  coachTitle: 'ตรวจสอบว่าสร้างอะไรได้',
+  coachLine: 'เลื่อนแผนที่ไปที่ที่ดินของคุณ กด วาดที่ดิน แล้วคลิกทีละมุม หรือเริ่มจากที่ดินตัวอย่าง',
   trySample: 'ลองใช้ที่ดินตัวอย่าง',
   pass: 'ผ่าน',
   designGfa: 'พื้นที่อาคารของแบบนี้',

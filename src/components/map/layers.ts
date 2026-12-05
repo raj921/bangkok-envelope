@@ -30,5 +30,14 @@ export function addOverlays(m: MapLibreMap) {
     layout: { 'line-cap': 'round' },
     paint: { 'line-color': '#f97316', 'line-width': 6 },
   })
+  // Edge lengths at each edge midpoint, so the user can check the outline against a survey.
+  m.addSource('plot-labels', { type: 'geojson', data: EMPTY })
+  m.addLayer({
+    id: 'plot-labels',
+    type: 'symbol',
+    source: 'plot-labels',
+    layout: { 'text-field': ['get', 'text'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true },
+    paint: { 'text-color': ['case', ['get', 'road'], '#c2410c', '#16150f'], 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 },
+  })
   return e
 }
