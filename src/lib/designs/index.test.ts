@@ -12,17 +12,16 @@ const run = (pts: [number, number][], roadWidth: number, roadEdge = 0) => {
 const check = (d: Design, id: string) => d.checks.find((c) => c.id === id)!
 
 describe('40 × 40 m square, ย.9 condo', () => {
-  test('12 m road: A is a stepped tower that fits the envelope', () => {
+  test('12 m road: A is a slim tower that leaves planted ground outside the fire road', () => {
     const { a } = run(square, 12)
     const plate = a.floors[2].areaM2
     expect(plate / a.floors[0].areaM2).toBeCloseTo(0.4, 1)
+    expect(plate).toBeGreaterThanOrEqual(250)
     expect(a.floors.every((f) => f.inside)).toBe(true)
     expect(a.gfaM2).toBeLessThanOrEqual(7 * 1600)
-    // Plane at 2 × (12 m road + 16.3 m to the rear-placed plate) ≈ 56.6 m; floors above it step back.
-    const stepped = a.floors.filter((f) => f.index >= 2 && f.areaM2 < plate - 1)
-    expect(stepped.length).toBeGreaterThan(0)
-    expect(stepped[0].base).toBeGreaterThanOrEqual(36)
-    expect(stepped.every((f) => f.areaM2 >= 250)).toBe(true)
+    // 6 m fire road round the podium (MR33 cl.3) + half of 504 m² open space planted (BMA56 cl.15–17)
+    // squeeze the podium to ~630 m², so the plate is already at the 250 m² minimum and cannot step back.
+    expect(a.plantableM2).toBeGreaterThanOrEqual(252)
     expect(a.heightM).toBeGreaterThan(54)
     expect(a.checks.filter((c) => !c.pass).map((c) => c.id)).toEqual([])
     expect(check(a, 'far').actual).toMatch(/uses \d+% of allowed/)

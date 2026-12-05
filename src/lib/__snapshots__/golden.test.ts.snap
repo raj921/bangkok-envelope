@@ -1,0 +1,85 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`40 × 40 m, 12 m road 1`] = `
+{
+  "best": "high",
+  "designs": [
+    "A: 19 floors, 57 m, 5573 m², fails []",
+    "B: 7 floors, 21 m, 7840 m², fails []",
+  ],
+  "high": {
+    "cap": 11200,
+    "max": 11200,
+    "slabs": 30,
+  },
+  "land": 1600,
+  "low": {
+    "cap": 9999,
+    "max": 8520,
+    "slabs": 7,
+  },
+}
+`;
+
+exports[`80 × 80 m, 30 m road 1`] = `
+{
+  "best": "high",
+  "designs": [
+    "A: 25 floors, 75 m, 43977 m², fails []",
+    "B: 3 floors, 9 m, 7910 m², fails []",
+  ],
+  "high": {
+    "cap": 44800,
+    "max": 44800,
+    "slabs": 69,
+  },
+  "land": 6400,
+  "low": {
+    "cap": 9999,
+    "max": 9999,
+    "slabs": 7,
+  },
+}
+`;
+
+exports[`L-shape, 8 m soi 1`] = `
+{
+  "best": "low",
+  "designs": [
+    "A: 21 floors, 63 m, 7818 m², fails [class]",
+    "B: 6 floors, 18 m, 9974 m², fails []",
+  ],
+  "high": {
+    "cap": 14250,
+    "max": 14250,
+    "slabs": 41,
+  },
+  "land": 2375,
+  "low": {
+    "cap": 9999,
+    "max": 9999,
+    "slabs": 7,
+  },
+}
+`;
+
+exports[`office, 45 × 45 m, 8 m road 1`] = `
+{
+  "best": "low",
+  "designs": [
+    "A: 0 floors, 0 m, 0 m², fails [envelope,class]",
+    "B: 1 floors, 3 m, 1000 m², fails []",
+  ],
+  "high": {
+    "cap": 1000,
+    "max": 1000,
+    "slabs": 31,
+  },
+  "land": 2025,
+  "low": {
+    "cap": 1000,
+    "max": 1000,
+    "slabs": 7,
+  },
+}
+`;

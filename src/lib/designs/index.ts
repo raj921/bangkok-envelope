@@ -5,6 +5,7 @@ import { designA } from './designA'
 import { designB } from './designB'
 import { type Frame, frameOf, fromRings, netArea, toRings } from './frame'
 import type { Bilingual, Design, FloorM } from './types'
+import { plantableAroundTower } from './ground'
 
 export { designToGeoJSON } from './geojson'
 export type { Check, Design, Floor } from './types'
@@ -32,6 +33,7 @@ function build(id: Design['id'], name: string, branch: Branch, floorsM: FloorM[]
     heightM: floors.at(-1)?.top ?? 0,
     footprintM2,
     openSpaceM2: env.landM2 - footprintM2,
+    plantableM2: branch.kind === 'high' && floorsM.length ? plantableAroundTower(floorsM[0].parts, f.plot, env.landM2) : env.landM2 - footprintM2,
   }
   return { ...facts, name, checks: checksFor(facts, env, input, f, blocker) }
 }

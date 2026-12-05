@@ -5,7 +5,7 @@ export type Road = { coords: Pt[]; cls: string; name?: string }
 export const WIDTH_BY_CLASS: Record<string, number> = {
   motorway: 40, trunk: 40, primary: 30, secondary: 20, tertiary: 16, minor: 10, service: 6,
 }
-const KERB_GAP_M = 15 // a road counts as frontage if its centreline is within half its width plus this of a plot edge
+const KERB_GAP_M = 6 // frontage if the kerb is within a footpath (plus drawing slop) of a plot edge; a shophouse row away is not
 
 const segDist = ([px, py]: Pt, [ax, ay]: Pt, [bx, by]: Pt) => {
   const dx = bx - ax, dy = by - ay
@@ -26,14 +26,12 @@ export function frontageRoad(ring: Pt[], roads: Road[]) {
     for (const road of roads) {
       if (!(road.cls in WIDTH_BY_CLASS)) continue
       const pts = road.coords.map(m)
-      for (let j = 0; j < pts.length - 1; j++) {
-        const dist = segDist(mid, pts[j], pts[j + 1])
-        const w = WIDTH_BY_CLASS[road.cls]
-        if (dist > w / 2 + KERB_GAP_M) continue
-        // Developers build off the widest frontage (wider road = taller limit), so width wins; distance breaks ties.
-        const bw = best ? WIDTH_BY_CLASS[best.road.cls] : -1
-        if (!best || w > bw || (w === bw && dist < best.dist)) best = { edge: i, road, dist }
-      }
+      const dist = Math.min(...pts.slice(1).map((p, j) => segDist(mid, pts[j], p)))
+      const w = WIDTH_BY_CLASS[road.cls]
+      if (dist > w / 2 + KERB_GAP_M) continue
+      // Developers build off the widest frontage (wider road = taller limit), so width wins; distance breaks ties.
+      const bw = best ? WIDTH_BY_CLASS[best.road.cls] : -1
+      if (!best || w > bw || (w === bw && dist < best.dist)) best = { edge: i, road, dist }
     }
   }
   return best && { edge: best.edge, width: WIDTH_BY_CLASS[best.road.cls], name: best.road.name || null }

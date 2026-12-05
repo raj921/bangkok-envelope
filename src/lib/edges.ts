@@ -17,3 +17,9 @@ export function nearestEdge(ring: Pt[], p: Pt) {
   }
   return best
 }
+
+/** After corners are added or removed the edges renumber: find which new edge carries the old edge `i` (by its midpoint). */
+export function followEdge(prev: Pt[], next: Pt[], i: number) {
+  const mid: Pt = [(prev[i][0] + prev[i + 1][0]) / 2, (prev[i][1] + prev[i + 1][1]) / 2]
+  return nearestEdge(next, mid).index
+}

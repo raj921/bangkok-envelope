@@ -6,6 +6,7 @@ import { originOf, toLngLat, toMetres, type Origin } from '../envelope/project'
 // Road-edge frame: x runs along the road edge, y is the distance into the plot from the road line.
 export type Frame = {
   origin: Origin
+  plot: PathD // the plot in local metres, open ring
   roadEdgeM: number
   toFrame: (p: PointD) => PointD
   fromFrame: (q: PointD) => PointD
@@ -25,6 +26,7 @@ export function frameOf(input: EnvelopeInput): Frame {
   const n = inwardNormal(a, b, areaD(plot))
   return {
     origin,
+    plot,
     roadEdgeM,
     toFrame: (p) => ({ x: (p.x - a.x) * u.x + (p.y - a.y) * u.y, y: (p.x - a.x) * n.x + (p.y - a.y) * n.y }),
     fromFrame: (q) => ({ x: a.x + q.x * u.x + q.y * n.x, y: a.y + q.x * u.y + q.y * n.y }),

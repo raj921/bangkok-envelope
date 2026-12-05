@@ -4,6 +4,7 @@ import {
 } from 'clipper2-ts'
 
 const PRECISION = 3 // millimetres, coordinates are local metres
+const ARC_TOL_M = 0.05 // round ends within 5 cm of a true arc: far fewer vertices, same envelope to the eye
 const FAR = 1e5 // half-plane extent in metres, far beyond any plot
 
 // Clipper returns outer rings and holes with opposite winding, so signed areas net holes out.
@@ -13,7 +14,7 @@ export const areaOf = (paths: PathsD) => Math.abs(paths.reduce((s, p) => s + are
 export function insetByEdges(plot: PathD, dist: number[]): PathsD {
   const n = plot.length
   const cuts = plot.flatMap((a, i) =>
-    dist[i] > 0 ? inflatePathsD([[a, plot[(i + 1) % n]]], dist[i], JoinType.Round, EndType.Round, 2, PRECISION) : [],
+    dist[i] > 0 ? inflatePathsD([[a, plot[(i + 1) % n]]], dist[i], JoinType.Round, EndType.Round, 2, PRECISION, ARC_TOL_M) : [],
   )
   return cuts.length ? differenceD([plot], cuts, FillRule.NonZero, PRECISION) : [plot]
 }

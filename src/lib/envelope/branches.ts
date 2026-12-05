@@ -55,11 +55,12 @@ function finish(kind: Branch['kind'], ctx: Ctx, feasible: boolean, cap: Cap, sla
 
 export function lowRise(ctx: Ctx): Branch {
   const { plot, roadEdge, roadWidth: W } = ctx
-  const cap = lower(planCap(ctx.zone, ctx.buildingType, W, ctx.landM2), 9_999, 'stays under 10,000 m² to avoid large-building rules (MR33 cl.1)')
-  const slabs = buildSlabs({
-    plot, roadEdge, roadWidth: W, maxTop: LOW_MAX_TOP,
-    setbacksAt: (h) => plot.map((_, i) => (i === roadEdge ? lowRoadSetback(W) : lowOtherSetback(h))),
-  })
+  const cap = lower(planCap(ctx.zone, ctx.buildingType, W, ctx.landM2), 9_999, 'stays under 10,000 m² to avoid extra-large building rules (MR33 cl.1)')
+  const at = (h: number) => plot.map((_, i) => (i === roadEdge ? lowRoadSetback(W) : lowOtherSetback(h)))
+  // Side distances follow the whole building's height (MR55 cl.50, BMA 2544 cl.54–55), so find the
+  // tallest slab stack first, then keep that height's distances at every level.
+  const tallest = buildSlabs({ plot, roadEdge, roadWidth: W, maxTop: LOW_MAX_TOP, setbacksAt: at }).at(-1)?.top ?? 0
+  const slabs = buildSlabs({ plot, roadEdge, roadWidth: W, maxTop: LOW_MAX_TOP, setbacksAt: () => at(tallest) })
   return finish('low', ctx, true, { ...cap, reasons: [...cap.reasons, `roof below ${LOW_RISE_LIMIT_M} m (MR33 cl.1)`] }, slabs)
 }
 

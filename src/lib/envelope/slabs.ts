@@ -19,11 +19,15 @@ export function buildSlabs({ plot, roadEdge, roadWidth, setbacksAt, maxTop }: Sl
   const b = plot[(roadEdge + 1) % plot.length]
   const inward = inwardNormal(a, b, areaD(plot))
   const slabs: SlabM[] = []
+  let key = ''
+  let inset: PathsD = []
   for (let k = 0; k < MAX_SLABS; k++) {
     const base = k * FLOOR_M
     const top = base + FLOOR_M
     if (top > maxTop) break
-    let parts = insetByEdges(plot, setbacksAt(top))
+    const d = setbacksAt(top)
+    if (d.join() !== key) [key, inset] = [d.join(), insetByEdges(plot, d)] // high-rise: same 6 m ring at every level
+    let parts = inset
     const plane = heightPlaneSetback(top, roadWidth)
     // Only clip once the plane binds, so plot parts behind a concave road edge survive low slabs.
     if (plane > 0) parts = clipHalfPlane(parts, a, b, inward, plane)

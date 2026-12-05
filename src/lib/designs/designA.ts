@@ -1,8 +1,9 @@
-import { areaD, EndType, inflatePathsD, JoinType, type PathD, type PathsD } from 'clipper2-ts'
+import { areaD, type PathD, type PathsD } from 'clipper2-ts'
 import type { Envelope } from '../envelope'
 import { FLOOR_M } from '../envelope/setbacks'
 import { clipToSlab, type Frame, fromRings, netArea } from './frame'
 import { largestRect } from './largestRect'
+import { plantableAroundTower, shrinkUntil } from './ground'
 import type { Bilingual, FloorM } from './types'
 
 const PODIUM_FLOORS = 2
@@ -37,11 +38,12 @@ export const NARROW: Bilingual = {
   th: 'ที่ดินแคบเกินกว่าจะสร้างอาคารสูงได้หลังเว้นระยะร่น 6 ม. รอบอาคาร (กฎกระทรวงฉบับที่ 33 ข้อ 4) ให้ใช้แบบอาคารไม่เกิน 23 ม.',
 }
 
-// Pull the podium in from its edges until the land it leaves open meets the open-space rule (BMA56 cl.15–17).
-function podiumWithin(ground: PathsD, maxM2: number): PathsD {
-  let p = ground
-  for (let d = 0.5; netArea(p) > maxM2 && p.length; d += 0.5) p = inflatePathsD(ground, -d, JoinType.Miter, EndType.Polygon, 2, 3)
-  return p
+// Smallest pull-in of the ground floor that leaves the open space (BMA56 cl.15–17), half of it plantable
+// outside the fire-road loop (MR33 cl.3), and room for both podium floors plus a tower under the cap.
+function podiumFor(env: Envelope, f: Frame): PathsD {
+  const ground = fromRings(env.high.slabs[0].rings, f.origin)
+  const maxM2 = Math.min(env.landM2 - env.openSpaceRequiredM2, env.high.gfaCapM2 / (PODIUM_FLOORS + 1))
+  return shrinkUntil(ground, (p) => netArea(p) <= maxM2 && plantableAroundTower(p, f.plot, env.landM2) >= env.permeableRequiredM2)
 }
 
 // Stepped tower: each floor is the plate clipped to the envelope slab at its height, stacked until
@@ -49,7 +51,7 @@ function podiumWithin(ground: PathsD, maxM2: number): PathsD {
 export function designA(env: Envelope, f: Frame): { floors: FloorM[]; blocker?: Bilingual } {
   const slabs = env.high.slabs
   if (!slabs.length) return { floors: [] }
-  const podium = podiumWithin(fromRings(slabs[0].rings, f.origin), env.landM2 - env.openSpaceRequiredM2)
+  const podium = podiumFor(env, f)
   const plate = towerPlate(podium, f)
   const plateM2 = plate ? netArea([plate]) : 0
   if (plateM2 < MIN_PLATE_M2) return { floors: [], blocker: NARROW }

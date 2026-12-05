@@ -23,6 +23,8 @@ export type Design = {
   heightM: number
   footprintM2: number
   openSpaceM2: number
+  /** Open land that can be planted: for a high-rise, outside its fire-road loop (MR33 cl.3). */
+  plantableM2: number
   checks: Check[]
 }
 

@@ -2,15 +2,7 @@ import fc from 'fast-check'
 import { expect, test } from 'vitest'
 import type { BuildingType, Zone } from '../rules'
 import { computeEnvelope } from './index'
-import { plotFromMetres } from './testPlot'
-
-// Convex polygons: distinct angles on a circle, sorted, each corner at its own radius scale.
-const convex = fc
-  .uniqueArray(fc.integer({ min: 0, max: 359 }), { minLength: 3, maxLength: 8 })
-  .chain((angles) =>
-    fc.tuple(fc.constant(angles.sort((a, b) => a - b)), fc.double({ min: 5, max: 120, noNaN: true })),
-  )
-  .map(([angles, r]) => angles.map((d): [number, number] => [r * Math.cos((d * Math.PI) / 180), r * Math.sin((d * Math.PI) / 180)]))
+import { convexPlot as convex, plotFromMetres } from './testPlot'
 
 const numbers = (v: unknown): number[] =>
   typeof v === 'number' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(numbers) : []

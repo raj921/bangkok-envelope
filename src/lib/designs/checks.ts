@@ -1,5 +1,6 @@
 import type { Envelope, EnvelopeInput } from '../envelope'
 import { BUILDING_TYPES, ZONES } from '../rules'
+import { planCap } from '../envelope/gfa'
 import type { Frame } from './frame'
 import type { Bilingual, Check, Design } from './types'
 
@@ -15,6 +16,10 @@ export function checksFor(d: Facts, env: Envelope, input: EnvelopeInput, f: Fram
   const openNeed = Math.max(ZONES[input.zone].osr * d.gfaM2, BUILDING_TYPES[input.buildingType].minOpenSpace * land)
   const out = d.floors.filter((x) => !x.inside)
   const openOk = d.openSpaceM2 >= openNeed
+  const plantOk = d.plantableM2 >= openNeed / 2
+  // FAR × land, lowered by the office road-width tiers where they apply (BMA56 cl.15–17).
+  const cap = planCap(input.zone, input.buildingType, W, land).capM2
+  const roadTier = cap < far * land
   const isA = d.id === 'A'
 
   const blockers = [
@@ -28,13 +33,15 @@ export function checksFor(d: Facts, env: Envelope, input: EnvelopeInput, f: Fram
     {
       id: 'far',
       label: { en: 'Floor area ratio (FAR)', th: 'อัตราส่วนพื้นที่อาคารรวมต่อพื้นที่ดิน (FAR)' },
-      actual: `${m2(d.gfaM2)} (FAR ${(d.gfaM2 / land).toFixed(2)}, uses ${Math.round((100 * d.gfaM2) / (far * land))}% of allowed)`,
-      required: `≤ ${m2(far * land)} (FAR ${far} × ${m2(land)})`,
-      pass: d.gfaM2 <= far * land + 0.5,
+      actual: `${m2(d.gfaM2)} (FAR ${(d.gfaM2 / land).toFixed(2)}, uses ${Math.round((100 * d.gfaM2) / cap)}% of allowed)`,
+      required: roadTier ? `≤ ${m2(cap)} (${BUILDING_TYPES[input.buildingType].label.toLowerCase()} on a ${W} m road)` : `≤ ${m2(cap)} (FAR ${far} × ${m2(land)})`,
+      pass: d.gfaM2 <= cap + 0.5,
       clause: 'BMA56 cl.15–17',
-      why: d.gfaM2 <= far * land + 0.5
+      why: d.gfaM2 <= cap + 0.5
         ? { en: 'All floors together stay within the floor area the zone allows on this land.', th: 'พื้นที่ทุกชั้นรวมกันไม่เกินที่ผังเมืองอนุญาตสำหรับที่ดินแปลงนี้' }
-        : { en: 'The floors add up to more than the zone allows; remove floors until the total fits.', th: 'พื้นที่ทุกชั้นรวมกันเกินที่ผังเมืองอนุญาต ต้องลดจำนวนชั้นลงจนไม่เกินเกณฑ์' },
+        : roadTier
+          ? { en: `On a ${W} m road this zone limits ${BUILDING_TYPES[input.buildingType].label.toLowerCase()} floor area to ${m2(cap)}; remove floors or find a wider road.`, th: `ถนนกว้าง ${W} ม. ผังเมืองจำกัดพื้นที่อาคารประเภทนี้ไว้ที่ ${m2(cap)} ต้องลดชั้นหรือหาที่ดินติดถนนที่กว้างกว่า` }
+          : { en: 'The floors add up to more than the zone allows; remove floors until the total fits.', th: 'พื้นที่ทุกชั้นรวมกันเกินที่ผังเมืองอนุญาต ต้องลดจำนวนชั้นลงจนไม่เกินเกณฑ์' },
     },
     {
       id: 'envelope',
@@ -86,13 +93,15 @@ export function checksFor(d: Facts, env: Envelope, input: EnvelopeInput, f: Fram
     {
       id: 'permeable',
       label: { en: 'Planted ground', th: 'พื้นที่ซึมน้ำ (ปลูกต้นไม้)' },
-      actual: `${m2(d.openSpaceM2)} open`,
-      required: `≥ ${m2(openNeed)} open, ${m2(openNeed / 2)} of it planted`,
-      pass: openOk,
-      clause: 'BMA56 cl.15–17',
-      why: openOk
+      actual: isA ? `${m2(d.plantableM2)} outside the fire road` : `${m2(d.plantableM2)} open`,
+      required: `≥ ${m2(openNeed / 2)} planted (half the open space)`,
+      pass: plantOk,
+      clause: isA ? 'BMA56 cl.15–17, MR33 cl.3' : 'BMA56 cl.15–17',
+      why: plantOk
         ? { en: `There is room to plant the required ${m2(openNeed / 2)}; keep at least that much as soil and greenery, not paving.`, th: `มีที่พอปลูกต้นไม้ ${m2(openNeed / 2)} ตามเกณฑ์ ต้องเว้นส่วนนี้เป็นดินและต้นไม้ ห้ามปูพื้นแข็ง` }
-        : { en: 'Not enough open land to plant half the required open space; free up more ground first.', th: 'ที่ว่างไม่พอให้ปลูกต้นไม้ครึ่งหนึ่งของที่ว่างที่กำหนด ต้องเพิ่มที่ว่างก่อน' },
+        : isA
+          ? { en: 'A high-rise needs a 6 m paved fire road all round, which cannot be planted; shrink the podium to free ground beyond it.', th: 'อาคารสูงต้องมีถนนดับเพลิงกว้าง 6 ม. โดยรอบซึ่งปลูกต้นไม้ไม่ได้ ต้องลดขนาดโพเดียมให้เหลือพื้นที่ปลูกนอกถนนดับเพลิง' }
+          : { en: 'Not enough open land to plant half the required open space; free up more ground first.', th: 'ที่ว่างไม่พอให้ปลูกต้นไม้ครึ่งหนึ่งของที่ว่างที่กำหนด ต้องเพิ่มที่ว่างก่อน' },
     },
     isA
       ? {
