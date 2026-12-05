@@ -1,0 +1,45 @@
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import type { Feature, Polygon } from 'geojson'
+import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode, ValidateNotSelfIntersecting } from 'terra-draw'
+import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter'
+
+export type Plot = Feature<Polygon>
+
+export const currentPlot = (draw: TerraDraw) =>
+  draw.getSnapshot().find((f) => f.properties.mode === 'polygon' && !f.properties.currentlyDrawing) as
+    | Plot
+    | undefined
+
+/** Terra Draw with one plot at a time: polygon drawing (no self-intersections), then select/edit. */
+export function createDraw(map: MapLibreMap, onFinish: (plot: Plot) => void) {
+  const d = new TerraDraw({
+    adapter: new TerraDrawMapLibreGLAdapter({ map }),
+    modes: [
+      new TerraDrawPolygonMode({ validation: (f) => ValidateNotSelfIntersecting(f) }),
+      new TerraDrawSelectMode({
+        flags: {
+          polygon: {
+            feature: {
+              draggable: true,
+              coordinates: { draggable: true, midpoints: true, deletable: true },
+            },
+          },
+        },
+      }),
+    ],
+  })
+  d.start()
+  d.setMode('polygon')
+
+  // A newly finished polygon replaces the old one, then becomes editable.
+  d.on('finish', (id, { mode }) => {
+    if (mode !== 'polygon') return // select-mode edits also fire finish; only a new plot moves the camera
+    const old = d.getSnapshot().filter((f) => f.properties.mode === 'polygon' && f.id !== id)
+    d.removeFeatures(old.map((f) => f.id!))
+    d.setMode('select')
+    d.selectFeature(id)
+    const plot = currentPlot(d)
+    if (plot) onFinish(plot)
+  })
+  return d
+}
